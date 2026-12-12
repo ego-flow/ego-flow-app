@@ -3,7 +3,7 @@
  * EgoFlowBackendClient.
  *
  * Lifecycle: startSession → (register + publish-ticket +
- * RtmpStreamer.start) → state Connecting/Streaming. sendXxxFrame
+ * RtmpStreamer.start) → state Connecting/Streaming. sendFrame
  * delegates to RtmpStreamer's executor. stopSession → for a deliberate
  * stop, POST close-intent (NORMAL_DISCONNECT) before closing the RTMP
  * socket; for errors/network loss, just close the socket (server records
@@ -17,7 +17,7 @@ package io.egoflow.app.transport.rtmp
 
 import android.content.Context
 import android.util.Log
-import com.meta.wearable.dat.camera.types.VideoFrame
+import io.egoflow.app.core.capture.api.CaptureFrame
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
 import io.egoflow.app.core.transport.api.TransportFailureReason
@@ -155,16 +155,33 @@ class RtmpTransport(
     // streamer.onPublishStarted callback wired in init {}.
   }
 
-  override fun sendGlassesFrame(frame: VideoFrame) {
-    streamer.sendGlassesFrame(frame)
+  override fun sendFrame(frame: CaptureFrame) {
+    when (frame) {
+      is CaptureFrame.Raw -> {
+        val devicePtsUs = frame.devicePtsUs
+        if (devicePtsUs != null) {
+          streamer.sendGlassesFrame(frame.i420, frame.width, frame.height, devicePtsUs)
+        } else {
+          streamer.sendPhoneFrame(frame.i420, frame.width, frame.height)
+        }
+      }
+      is CaptureFrame.Encoded ->
+          if (frame.codec == VideoCodec.HEVC) {
+            streamer.sendCompressedGlassesFrame(frame.data, frame.presentationTimeUs, frame.isCodecConfig)
+          } else {
+            logUnsupportedEncodedDropOnce(frame.codec)
+          }
+    }
   }
 
-  override fun sendGlassesFrameCompressed(frame: VideoFrame) {
-    streamer.sendCompressedGlassesFrame(frame)
-  }
+  @Volatile private var unsupportedEncodedDropLogged = false
 
-  override fun sendPhoneFrame(i420: ByteArray, width: Int, height: Int) {
-    streamer.sendPhoneFrame(i420, width, height)
+  // RTMP pass-through only packages pre-encoded HEVC today. Other device bitstreams have no
+  // packager here, so drop them once-logged rather than mislabel them as HEVC.
+  private fun logUnsupportedEncodedDropOnce(codec: VideoCodec) {
+    if (unsupportedEncodedDropLogged) return
+    unsupportedEncodedDropLogged = true
+    Log.w(TAG, "Dropping pre-encoded $codec frames: RTMP pass-through supports HEVC only")
   }
 
   override fun videoFramesSent(): Long = streamer.videoFramesSent()

@@ -21,7 +21,7 @@ package io.egoflow.app.transport.whip
 
 import android.content.Context
 import android.util.Log
-import com.meta.wearable.dat.camera.types.VideoFrame
+import io.egoflow.app.core.capture.api.CaptureFrame
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
 import io.egoflow.app.core.transport.api.TransportFailureReason
@@ -149,25 +149,19 @@ class WhipTransport(
     // State transitions to Streaming asynchronously via pc.onConnected.
   }
 
-  override fun sendGlassesFrame(frame: VideoFrame) {
-    val source = frame.buffer.duplicate()
-    val bytes = ByteArray(source.remaining())
-    source.get(bytes)
-    // Wearables PTS is microseconds; WebRTC frame timestamps are nanoseconds.
-    if (peer?.feedI420(bytes, frame.width, frame.height, frame.presentationTimeUs * 1_000L) == true) {
-      totalVideoSamplesSent.incrementAndGet()
-    }
-  }
-
-  override fun sendGlassesFrameCompressed(frame: VideoFrame) {
-    // WebRTC re-encodes from raw frames, so pre-encoded HEVC has nowhere to go.
-    // The ViewModel forces compression off for WHIP; this guards the edge case.
-    logCompressedDropOnce()
-  }
-
-  override fun sendPhoneFrame(i420: ByteArray, width: Int, height: Int) {
-    if (peer?.feedI420(i420, width, height, System.nanoTime()) == true) {
-      totalVideoSamplesSent.incrementAndGet()
+  override fun sendFrame(frame: CaptureFrame) {
+    when (frame) {
+      is CaptureFrame.Raw -> {
+        // Device PTS is microseconds; WebRTC frame timestamps are nanoseconds. Sources
+        // without a device clock are stamped on arrival.
+        val timestampNs = frame.devicePtsUs?.let { it * 1_000L } ?: System.nanoTime()
+        if (peer?.feedI420(frame.i420, frame.width, frame.height, timestampNs) == true) {
+          totalVideoSamplesSent.incrementAndGet()
+        }
+      }
+      // WebRTC re-encodes from raw frames, so pre-encoded video has nowhere to go.
+      // The ViewModel forces compression off for WHIP; this guards the edge case.
+      is CaptureFrame.Encoded -> logCompressedDropOnce()
     }
   }
 

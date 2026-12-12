@@ -38,6 +38,7 @@ import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.meta.wearable.dat.core.types.DeviceSessionError
 import com.meta.wearable.dat.core.types.RegistrationState
 import io.egoflow.app.R
+import io.egoflow.app.core.capture.api.CaptureFrame
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
 import io.egoflow.app.core.transport.api.TransportDeps
@@ -82,7 +83,7 @@ import kotlinx.coroutines.launch
  *
  * Main flow:
  * 1. startStream() / startPhoneCamera() → start local capture + transport.startSession()
- * 2. handleVideoFrame() → transport.sendGlassesFrame(Compressed); phone path → sendPhoneFrame
+ * 2. handleVideoFrame() / phone onFrame → transport.sendFrame(CaptureFrame)
  * 3. Observe transport.state → update UI state (activeCodec, fallback flag, fail handling)
  * 4. stopStream() → local cleanup + transport.stopSession()
  * 5. Failed → stop the stream and return to device selection (no automatic reconnect)
@@ -639,7 +640,9 @@ class StreamViewModel(
       // stays off Main. The camera manager keeps the latest frame for capturePhoto;
       // we no longer stash a per-frame Bitmap in UI state.
       inputFrameCount.incrementAndGet()
-      transport.sendPhoneFrame(i420, width, height)
+      // Fresh array per frame (never mutated afterwards); CameraX gives no device clock
+      // the transports can use, so frames are stamped on arrival.
+      transport.sendFrame(CaptureFrame.Raw(i420, width, height, devicePtsUs = null))
     }
     _uiState.update {
       it.copy(
@@ -911,13 +914,7 @@ class StreamViewModel(
   // transport/encoder side, not in the UI flow.
   private fun handleVideoFrame(videoFrame: VideoFrame) {
     inputFrameCount.incrementAndGet()
-    // Codec-config frames carry only HEVC parameter sets, not raw YUV, so they
-    // must take the compressed path even if isCompressed weren't set.
-    if (videoFrame.isCompressed || videoFrame.isCodecConfig) {
-      transport.sendGlassesFrameCompressed(videoFrame)
-    } else {
-      transport.sendGlassesFrame(videoFrame)
-    }
+    transport.sendFrame(videoFrame.toCaptureFrame())
   }
 
   // ----- Transport failure handling -----
