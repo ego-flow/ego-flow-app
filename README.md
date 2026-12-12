@@ -17,7 +17,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 | Path | Contents |
 | --- | --- |
-| `samples/CameraAccessAndroid` | Android Gradle project named `EgoFlow` with app, core, RTMP, WHIP, and HTTP transport modules |
+| `samples/CameraAccessAndroid` | Android Gradle project named `EgoFlow` with app, core, capture-device (Meta glasses, phone camera), RTMP, WHIP, and HTTP transport modules |
 | `samples/CameraAccess` | Source-only iOS Gemini/OpenClaw experiment; excluded from supported builds and demonstrations |
 | `docs/` | Korean project notes for scope, architecture, and Android RTMP details |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | License and upstream attribution records |
@@ -25,12 +25,14 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Android Sample
 
-`samples/CameraAccessAndroid` is a five-module Gradle project:
+`samples/CameraAccessAndroid` is a seven-module Gradle project:
 
 | Module | Role |
 | --- | --- |
-| `:app` | Compose UI, `StreamViewModel`, foreground `StreamingService`, settings, DAT/phone source selection |
-| `:core` | `Transport` interface, `TransportFactory`, shared video encoder, YUV conversion |
+| `:app` | Compose UI, `StreamViewModel`, foreground `StreamingService`, settings, capture provider discovery |
+| `:core` | Capture provider and `Transport` interfaces, `TransportFactory`, shared video encoder, YUV conversion |
+| `:device-meta` | Meta glasses capture provider; the only module that depends on the Meta Wearables DAT SDK |
+| `:device-phone` | Phone back-camera capture provider (CameraX) |
 | `:transport-rtmp` | RTMP/RTMPS publisher, backend HTTP client, auth/repository preference stores |
 | `:transport-whip` | Dormant experimental WHIP publish implementation using libwebrtc; not selectable in `v0.0.1` |
 | `:transport-http` | Fragmented-MP4 chunk recorder/uploader |
