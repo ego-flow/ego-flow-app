@@ -1,10 +1,10 @@
 {
   "bomFormat" : "CycloneDX",
   "specVersion" : "1.6",
-  "serialNumber" : "urn:uuid:2633a3b0-1ec4-45a5-bdf6-9c8409f00c31",
+  "serialNumber" : "urn:uuid:69b93439-84ea-41b7-b0fa-23f5c35b5b60",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-12-12T05:35:50Z",
+    "timestamp" : "2026-12-12T06:34:14Z",
     "tools" : {
       "components" : [
         {
@@ -373,132 +373,6 @@
         {
           "type" : "vcs",
           "url" : "https://cs.android.com/androidx/platform/frameworks/support"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.appcompat/appcompat-resources@1.1.0?type=aar",
-      "group" : "androidx.appcompat",
-      "name" : "appcompat-resources",
-      "version" : "1.1.0",
-      "description" : "The Resources Library is a static library that you can add to your Android application in order to use resource APIs that backport the latest APIs to older versions of the platform. Compatible on devices running API 14 or later.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "10477867db1d4e8a4b909ae364b7ad4f"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "a573b2ab146d686244721ef1038d08043f18c67f"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "19944d32b46551a17c347e21894b95837fbd7baaafc9e2082794344f222f7361"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "b054e67588ed11d5d6706a1c52bf766d3701d5df867735275e4800b036154f2a083c4495780fc92d10cb5525cdda89eb5c97fe70ef7442fd36597207bdfa3ce1"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "ce9e692702a875ceb2703fb45bc51888c3a300f7470ee3c26996c1e3ee2e66e67c8ed17b5849fa64a92fe6f288385411"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "b1576f9d1a32fd2dd632ef36c963cb1fb08c160fc9f712a0961d0037cd84fae92226a5281815ab8a8491e29eed32a5a0"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "819b7dce2ca4f51b9b6daa16416473c85e4048c40a957322d32c672d31b43141"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "7406f2923866d28271ed41d540648cee15eac146f4a83df6d6b4a90bf1c8094eee0bc012d8947694aacf2f48cf5b77492951b596b41bfb7f4e6fa1e4aa93be60"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.appcompat/appcompat-resources@1.1.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.appcompat/appcompat@1.1.0?type=aar",
-      "group" : "androidx.appcompat",
-      "name" : "appcompat",
-      "version" : "1.1.0",
-      "description" : "The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "3368b9a9244e3044fd617c62acc85ad0"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "351d3409fe51f3d862bd2b1bcc0f3b6ded29460e"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "8d7299bca44cb3bdf17f5595766acbf459fc81fee223e8686cc6acd3a42ab5c0"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "c2df42557411fb80700b99b4732bd3b91a46efef846b0ce7c6e1d63ef9ede042dd5cf70db2d5e5f1fdd0abdfb8bdc83eebb40ecf33dc2fdc83c8c2ab07a1d948"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "4d942698a951682d62906c1b6c88e87f21ef7bf69ba330410a0b0de2d8c72fd5121ba5117dd29b6f0d34d339e7612580"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "0e5395a22b9f4fbe9400171e3d4ddb412804fb8bc1a733894fc433b1dd5b32b49dc72c4059063e14229085502e770f49"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "32aa31913fce5ef7e32bc04d03e757abf615a6c17eae934412d6c98d8811c421"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "b6636f4b8ed8863ab0bd81cdad141e6b94a69a0b0bb6a121aadf8c664c41bd16392dc04c3b0494168ff614beca2b6cdcd010ae6a6bdaa02673c678719abefec2"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.appcompat/appcompat@1.1.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
         }
       ],
       "properties" : [
@@ -880,134 +754,6 @@
         }
       ],
       "purl" : "pkg:maven/androidx.camera/camera-lifecycle@1.4.1?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "https://cs.android.com/androidx/platform/frameworks/support"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.camera/camera-video@1.4.1?type=aar",
-      "publisher" : "The Android Open Source Project",
-      "group" : "androidx.camera",
-      "name" : "camera-video",
-      "version" : "1.4.1",
-      "description" : "Video components for the Jetpack Camera Library, a library providing a consistent and reliable camera foundation that enables great camera driven experiences across all of Android.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "2b8ee75d27d11f110d27b9576e42d0c8"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "ce61662203969160d6f166340111f4b03f5f326b"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "9b1b33b94a9708848df1a2b941f7ad3d8e982b692634a779fc3722ac7236010e"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "5b63a526a4d71d18c2150e4d9c8d46e251a61042e5188a13ddb805ed40a019ca1cc9d606131bdb10200e5f2b86f1e0f2cf5314b64bc311d239ba9fb408ef548f"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "c57500a6eead84ad9238e22b9e9b06c50e34ac7e63ae38eb15f2591f7250d5080c5f2d6b66452295837bd38791d2beff"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "448316b11a2138698ba72a6c789ba158f96c7cd3407c9b8728d39ee18ba172078a93376ccfe37e2855dff68eabede3d2"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "e1b0d4ca39832d4d66ad02ba8997f6eac03d22b2b34d1d337922c63b6576be01"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "cbe3e29c9c6e79a7964dc183f7a8d6c267043473e39895af8372094778931585388a4705c9b2f1a92a51d574ef5a096565cb2845233a69ff0479231ee1c9d1de"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.camera/camera-video@1.4.1?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "https://cs.android.com/androidx/platform/frameworks/support"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.camera/camera-view@1.4.1?type=aar",
-      "publisher" : "The Android Open Source Project",
-      "group" : "androidx.camera",
-      "name" : "camera-view",
-      "version" : "1.4.1",
-      "description" : "UI tools for the Jetpack Camera Library, a library providing a consistent and reliable camera foundation that enables great camera driven experiences across all of Android.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "eba24c8362dde52fe946a7fe7789b576"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "86a406b7df50d24dcb1bdd59a4c0ed43ecb3d536"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "e4a1a2d1c11227ebbf58c472a7b8600216003dc155fd0a763f366bb14c698d7e"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "8b4d593076a53ff290fdfa196adc20a86a5f00491e94b6733a7c39c9bc8be56aff96ec659eaa0dfecdd3443c19e63bc4de76ab36c392f79e1c7e32e9c648acfa"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "999102f0db179bbdcde1c444a8f56d7fa9566c84d800d848dea044cd7f68e3973569e9700b1b352180a3182c12b44363"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "754077a0c65d46aaf4da36feca21e673570c8454e002ce1a8e20f2ecbdd1bff013205a77f0085c5cbde0e36a7deebe50"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "85724f31dd37a9ee1255eeec1b604ff91a48d834ec0adfd127a3b5f929a0dac7"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "4d6019da041d068c8c7d5c144d9e21c678371be1ffaa235ec63a7ea16e5847fcd037223dcea9764df11a52784f68865c15e0bdc33d0c8fcf13452ba2fd88d312"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.camera/camera-view@1.4.1?type=aar",
       "modified" : false,
       "externalReferences" : [
         {
@@ -3027,69 +2773,6 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0?type=aar",
-      "group" : "androidx.cursoradapter",
-      "name" : "cursoradapter",
-      "version" : "1.0.0",
-      "description" : "The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "7db84f5847edcd4556f6c5a43394073b"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "74014983a86b83cbce534dec4e7aa9312f5f5d82"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "a81c8fe78815fa47df5b749deb52727ad11f9397da58b16017f4eb2c11e28564"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "176ac8e4604749ef5bb7f444c24add479f1d2cc5caab1046bbb35f937bf1cfc4329786cd1fdac3d6ee92fec78cb55ab89e5169ae5c6ee24dd4d20243aa867891"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "533f21b5977b013f5317f803f2eb5b7ac54d3c16729c3a378b9d8dc4efaee8360d95dd1fb080ad2f6eb5b3f6afc7d25b"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "d7221eaf37df6459d15838c3a8c998caad426df8dcdf5de833d6d6f836e72b8336996002e907ae1f0b639eb4911e64fb"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "c0d6244769e0224cbd848aff3b74e6a2b579aaab6ff3b475dfc3d8640f9b1eeb"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "5fa6161291da89e7d262a4470610210d9a0ffce33ae4857dc48fdcd3c92575164a122a9931118575f1af7d76af3979a8da47f618f5f7ff931fcf75e92005d59f"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
       "bom-ref" : "pkg:maven/androidx.customview/customview-poolingcontainer@1.0.0?type=aar",
       "group" : "androidx.customview",
       "name" : "customview-poolingcontainer",
@@ -3804,69 +3487,6 @@
         {
           "type" : "vcs",
           "url" : "https://cs.android.com/androidx/platform/frameworks/support"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.drawerlayout/drawerlayout@1.0.0?type=aar",
-      "group" : "androidx.drawerlayout",
-      "name" : "drawerlayout",
-      "version" : "1.0.0",
-      "description" : "The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "8c4e87d298c8f10193afe7e8c66ddc66"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "dd02c7e207136e1272b33815cc61e57676ed13a2"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "9402442cdc5a43cf62fb14f8cf98c63342d4d9d9b805c8033c6cf7e802749ac1"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "c3a92947b15af89d55a2268526579b7ad43cefde589f8824de0a9bf0dd1e3058e1853c046beb64be2df6a3a74ddf5ba494bafaf534e81c963b6fa9270e05a8ef"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "f3324411bf43da984bd8408b550b5f6e09c76b3472a88b13c7a66f3aec6f26aa7306f76c01f2c176e4ee68ba74231fc1"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "ac5caa88e5d1f11d4b2ca371b244e20fecaab2d815911200512a3153525ce38c069e9d4a7adbfea4fb7e37e5f56a9de1"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "8beb9ba740abc748d5320d04010be157dcd615cbf447a4d55b952da47149a47c"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "11c9045e7b6db9e95b6017d517a571b4d525ea066d32783a82c1c48c175aa9ccaf5db457c6762b390507ea343455b89a84820d64a56838d17ea10cdd6bb7b7e5"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.drawerlayout/drawerlayout@1.0.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
         }
       ],
       "properties" : [
@@ -5969,132 +5589,6 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0?type=aar",
-      "group" : "androidx.vectordrawable",
-      "name" : "vectordrawable-animated",
-      "version" : "1.1.0",
-      "description" : "Android Support AnimatedVectorDrawable",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "aec84ef05b190deb14d134bc5d0ae071"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "fcda1161354501471c30a4e077af6b5c4d4eddc6"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "76da2c502371d9c38054df5e2b248d00da87809ed058f3363eae87ce5e2403f8"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "9f54913e9adbd564c721eb191dec8ea294c68528904db26f119628a48b1dec31a8a11c83311c9e0141549b9bebda70dc3e0f2ec1b6ef50213730aa8f6e25d873"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "e95b95590856eb70663656cfb6a12fe037554cd4e0ffc76585fe3b0e2cb8a5a40cc2aeff08e787c461edbcca07725fff"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "3a8af24c0f358dbd0403a4bdbb68dc6418fbb472cc9165b2c2567f1765dc28eaca1fd8b74790ce5b5584437bea51a117"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "63dd7f74b50293d31ffc545a62ba78e3d6329cc3135a570c6a5d3e80cf9e84f4"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "20bc5c0b85ca4301906bebd69c1c3bddb40953a6c00440cfca7afb19a6ca82ba4100ccf8c1e560dccd3175c5ca90d7280500a688272dd56cced04de1e82194fe"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0?type=aar",
-      "group" : "androidx.vectordrawable",
-      "name" : "vectordrawable",
-      "version" : "1.1.0",
-      "description" : "Android Support VectorDrawable",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "191c1f126c420a27272c141ccf5def8e"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "eac7a364fff534035a2a6cb17770a1288315f69f"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "46fd633ac01b49b7fcabc263bf098c5a8b9e9a69774d234edcca04fb02df8e26"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "bf5efdd7c7c63ffb8d4f0bfbdfc77b3ff1ab91aa65a55826642f857b0d022e174914aaab8c27cdea9522ca02958254144dab4772981c1828c07cb7edbc4db23f"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "547dc954e5b08b1e73eddf9e67faa3f9e6bee69c665d0acfaba7bdedb56107adc520837d8475740e9d53a6f0216891ba"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "320e6f3e0933b4ac9711d2bbb417d8399945c594b3dd15bdaca32efd89f48267d3b68100ed214fed048d071011ab5b2b"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "5aa9c1f66244750f641b4020a346b081a3e8ceee761b75a3b620fd1440c53dce"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "350521e0d63155f5b2939aeba011992253ed36a7629447daf9a9b66d67708023068b9b9e0d52cce921033fdb3db599cb0d413110d9a66ebdefc9c1737c772c50"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0?type=aar",
-      "modified" : false,
-      "externalReferences" : [
-        {
-          "type" : "vcs",
-          "url" : "http://source.android.com"
-        }
-      ],
-      "properties" : [
-        {
-          "name" : "cdx:maven:package:test",
-          "value" : "false"
-        }
-      ]
-    },
-    {
-      "type" : "library",
       "bom-ref" : "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1?type=aar",
       "group" : "androidx.versionedparcelable",
       "name" : "versionedparcelable",
@@ -7469,6 +6963,36 @@
     },
     {
       "type" : "library",
+      "bom-ref" : "pkg:maven/io.egoflow/device-meta@0.0.2?project_path=%3Adevice-meta",
+      "group" : "io.egoflow",
+      "name" : "device-meta",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/device-meta@0.0.2?project_path=%3Adevice-meta",
+      "modified" : false,
+      "properties" : [
+        {
+          "name" : "cdx:maven:package:test",
+          "value" : "false"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/io.egoflow/device-phone@0.0.2?project_path=%3Adevice-phone",
+      "group" : "io.egoflow",
+      "name" : "device-phone",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/device-phone@0.0.2?project_path=%3Adevice-phone",
+      "modified" : false,
+      "properties" : [
+        {
+          "name" : "cdx:maven:package:test",
+          "value" : "false"
+        }
+      ]
+    },
+    {
+      "type" : "library",
       "bom-ref" : "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
       "group" : "io.egoflow",
       "name" : "transport-http",
@@ -8381,28 +7905,6 @@
       ]
     },
     {
-      "ref" : "pkg:maven/androidx.appcompat/appcompat-resources@1.1.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0?type=aar",
-        "pkg:maven/androidx.collection/collection@1.5.0?type=pom",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom",
-        "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0?type=aar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/androidx.appcompat/appcompat@1.1.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/androidx.appcompat/appcompat-resources@1.1.0?type=aar",
-        "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0?type=aar",
-        "pkg:maven/androidx.collection/collection@1.5.0?type=pom",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom",
-        "pkg:maven/androidx.fragment/fragment@1.8.9?type=aar",
-        "pkg:maven/androidx.drawerlayout/drawerlayout@1.0.0?type=aar"
-      ]
-    },
-    {
       "ref" : "pkg:maven/androidx.arch.core/core-common@2.2.0?type=jar",
       "dependsOn" : [
         "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom"
@@ -8463,32 +7965,6 @@
         "pkg:maven/androidx.concurrent/concurrent-futures-ktx@1.1.0?type=jar",
         "pkg:maven/androidx.lifecycle/lifecycle-common@2.9.4?type=pom",
         "pkg:maven/androidx.concurrent/concurrent-futures@1.1.0?type=jar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/androidx.camera/camera-video@1.4.1?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/com.google.auto.value/auto-value-annotations@1.6.3?type=jar",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom",
-        "pkg:maven/androidx.camera/camera-core@1.4.1?type=aar",
-        "pkg:maven/androidx.concurrent/concurrent-futures@1.1.0?type=jar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/androidx.camera/camera-view@1.4.1?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/com.google.auto.value/auto-value-annotations@1.6.3?type=jar",
-        "pkg:maven/androidx.appcompat/appcompat@1.1.0?type=aar",
-        "pkg:maven/androidx.camera/camera-lifecycle@1.4.1?type=aar",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom",
-        "pkg:maven/com.google.guava/listenablefuture@1.0?type=jar",
-        "pkg:maven/androidx.camera/camera-core@1.4.1?type=aar",
-        "pkg:maven/androidx.lifecycle/lifecycle-common@2.9.4?type=pom",
-        "pkg:maven/androidx.concurrent/concurrent-futures@1.1.0?type=jar",
-        "pkg:maven/androidx.annotation/annotation-experimental@1.4.1?type=aar",
-        "pkg:maven/androidx.camera/camera-video@1.4.1?type=aar"
       ]
     },
     {
@@ -8878,12 +8354,6 @@
       ]
     },
     {
-      "ref" : "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom"
-      ]
-    },
-    {
       "ref" : "pkg:maven/androidx.customview/customview-poolingcontainer@1.0.0?type=aar",
       "dependsOn" : [
         "pkg:maven/androidx.core/core-ktx@1.16.0?type=aar",
@@ -8984,14 +8454,6 @@
       "ref" : "pkg:maven/androidx.datastore/datastore@1.2.1?type=pom",
       "dependsOn" : [
         "pkg:maven/androidx.datastore/datastore-android@1.2.1?type=aar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/androidx.drawerlayout/drawerlayout@1.0.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom",
-        "pkg:maven/androidx.customview/customview@1.0.0?type=aar"
       ]
     },
     {
@@ -9312,22 +8774,6 @@
       ]
     },
     {
-      "ref" : "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.collection/collection@1.5.0?type=pom",
-        "pkg:maven/androidx.interpolator/interpolator@1.0.0?type=aar",
-        "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0?type=aar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0?type=aar",
-      "dependsOn" : [
-        "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/androidx.collection/collection@1.5.0?type=pom",
-        "pkg:maven/androidx.annotation/annotation@1.9.1?type=pom"
-      ]
-    },
-    {
       "ref" : "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1?type=aar",
       "dependsOn" : [
         "pkg:maven/androidx.collection/collection@1.5.0?type=pom",
@@ -9477,7 +8923,28 @@
       "ref" : "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
       "dependsOn" : [
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.11.0?type=pom",
+        "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.egoflow/device-meta@0.0.2?project_path=%3Adevice-meta",
+      "dependsOn" : [
+        "pkg:maven/androidx.exifinterface/exifinterface@1.4.2?type=aar",
         "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
+        "pkg:maven/androidx.activity/activity@1.10.1?type=aar",
+        "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
+        "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/io.egoflow/device-phone@0.0.2?project_path=%3Adevice-phone",
+      "dependsOn" : [
+        "pkg:maven/androidx.camera/camera-camera2@1.4.1?type=aar",
+        "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4?type=aar",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
+        "pkg:maven/androidx.camera/camera-lifecycle@1.4.1?type=aar",
+        "pkg:maven/androidx.camera/camera-core@1.4.1?type=aar",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
       ]
     },
@@ -9485,8 +8952,6 @@
       "ref" : "pkg:maven/io.egoflow/ego-flow-app@0.0.2?project_path=%3Aapp",
       "dependsOn" : [
         "pkg:maven/androidx.activity/activity-compose@1.10.1?type=aar",
-        "pkg:maven/androidx.camera/camera-view@1.4.1?type=aar",
-        "pkg:maven/androidx.exifinterface/exifinterface@1.4.2?type=aar",
         "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-collections-immutable@0.3.7?type=pom",
         "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4?type=aar",
@@ -9498,16 +8963,13 @@
         "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar",
-        "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
         "pkg:maven/androidx.datastore/datastore-preferences@1.2.1?type=pom",
         "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-compose@2.9.4?type=pom",
-        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
-        "pkg:maven/androidx.camera/camera-camera2@1.4.1?type=aar",
         "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
-        "pkg:maven/androidx.camera/camera-lifecycle@1.4.1?type=aar",
         "pkg:maven/com.composables/icons-lucide@1.1.0?type=pom",
-        "pkg:maven/androidx.camera/camera-core@1.4.1?type=aar",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.9.4?type=pom"
+        "pkg:maven/io.egoflow/device-meta@0.0.2?project_path=%3Adevice-meta",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.9.4?type=pom",
+        "pkg:maven/io.egoflow/device-phone@0.0.2?project_path=%3Adevice-phone"
       ]
     },
     {
@@ -9515,7 +8977,6 @@
       "dependsOn" : [
         "pkg:maven/io.github.webrtc-sdk/android@125.6422.07?type=aar",
         "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
-        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
         "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
@@ -9524,7 +8985,6 @@
     {
       "ref" : "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
       "dependsOn" : [
-        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
         "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
@@ -9536,7 +8996,6 @@
       "dependsOn" : [
         "pkg:maven/io.github.webrtc-sdk/android@125.6422.07?type=aar",
         "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
-        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
         "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"

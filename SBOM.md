@@ -19,6 +19,8 @@ cd samples/CameraAccessAndroid
 ./gradlew --write-locks \
   :app:dependencies \
   :core:dependencies \
+  :device-meta:dependencies \
+  :device-phone:dependencies \
   :transport-http:dependencies \
   :transport-rtmp:dependencies \
   :transport-whip:dependencies
@@ -29,7 +31,7 @@ cd ../..
 ## Included scope
 
 - the Android `:app` release-runtime component and its direct and transitive Gradle dependencies;
-- the local `:core`, `:transport-http`, `:transport-rtmp`, and `:transport-whip` modules;
+- the local `:core`, `:device-meta`, `:device-phone`, `:transport-http`, `:transport-rtmp`, and `:transport-whip` modules;
 - Meta Wearables Device Access Toolkit artifacts, including `mwdat-core` and `mwdat-camera`;
 - package versions, package URLs, available license metadata, external references, and the dependency graph reported by Gradle and upstream package metadata.
 
@@ -52,7 +54,7 @@ The package SBOM is supplemented by [`docs/android-native-binary-inventory.csv`]
 
 This reconciliation identifies which resolved AAR supplied each packaged native entry. It does not independently assign a license to embedded subcomponents or override the publisher's license and notice files. The applicable package-level evidence and remaining Meta redistribution limitation are recorded in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The four local Android modules intentionally have no standard license identifier in the generated SBOM. The app is a mixed/source-available repository and is outside EgoFlow's MIT/OSI claim; assigning MIT to those components would contradict [`docs/05. licensing-and-provenance.md`](docs/05.%20licensing-and-provenance.md).
+The local Android modules intentionally have no standard license identifier in the generated SBOM. The app is a mixed/source-available repository and is outside EgoFlow's MIT/OSI claim; assigning MIT to those components would contradict [`docs/05. licensing-and-provenance.md`](docs/05.%20licensing-and-provenance.md).
 
 ## Excluded scope and known gaps
 
