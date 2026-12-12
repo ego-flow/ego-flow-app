@@ -29,9 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.meta.wearable.dat.core.Wearables
-import com.meta.wearable.dat.core.types.Permission
-import com.meta.wearable.dat.core.types.PermissionStatus
+import io.egoflow.app.capture.CaptureProviderRegistry
 import io.egoflow.app.settings.AuthPrefs
 import io.egoflow.app.settings.RepoPrefs
 import io.egoflow.app.settings.SettingsManager
@@ -42,12 +40,7 @@ import io.egoflow.app.ui.PermissionIntroType
 import io.egoflow.app.ui.theme.EgoFlowTheme
 import io.egoflow.app.ui.theme.ThemePreference
 import io.egoflow.app.wearables.WearablesViewModel
-import kotlin.coroutines.resume
-import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 private data class RuntimePermissionDisclosure(
     val permission: String,
@@ -126,27 +119,8 @@ class MainActivity : ComponentActivity() {
   private var notificationPermissionSkipped by mutableStateOf(false)
   private var pendingPermissionRequest: List<String> = emptyList()
   private var requiredPermissionsReportedGranted = false
-  private var wearablesInitialized = false
+  private var captureProvidersActivated = false
   private var lastReportedNotificationPermission: Boolean? = null
-
-  private var permissionContinuation: CancellableContinuation<PermissionStatus>? = null
-  private val permissionMutex = Mutex()
-  private val permissionsResultLauncher =
-      registerForActivityResult(Wearables.RequestPermissionContract()) { result ->
-        val permissionStatus = result.getOrDefault(PermissionStatus.Denied)
-        permissionContinuation?.resume(permissionStatus)
-        permissionContinuation = null
-      }
-
-  suspend fun requestWearablesPermission(permission: Permission): PermissionStatus {
-    return permissionMutex.withLock {
-      suspendCancellableCoroutine { continuation ->
-        permissionContinuation = continuation
-        continuation.invokeOnCancellation { permissionContinuation = null }
-        permissionsResultLauncher.launch(permission)
-      }
-    }
-  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -200,10 +174,7 @@ class MainActivity : ComponentActivity() {
               errorMessage = permissionPromptError,
           )
         } else {
-          CameraAccessScaffold(
-              viewModel = viewModel,
-              onRequestWearablesPermission = ::requestWearablesPermission,
-          )
+          CameraAccessScaffold(viewModel = viewModel)
         }
       }
     }
@@ -288,16 +259,17 @@ class MainActivity : ComponentActivity() {
     requiredPermissionsReportedGranted = true
     val requiredPermissionsResult = REQUIRED_RUNTIME_PERMISSIONS.associateWith { true }
     viewModel.onPermissionsResult(requiredPermissionsResult) {
-      initializeWearables()
+      activateCaptureProviders()
     }
   }
 
-  private fun initializeWearables() {
-    if (wearablesInitialized) {
+  // Each provider initializes its SDK and starts monitoring once permissions are granted.
+  private fun activateCaptureProviders() {
+    if (captureProvidersActivated) {
       return
     }
-    Wearables.initialize(this)
-    wearablesInitialized = true
+    CaptureProviderRegistry.get(this).providers.forEach { it.activate(this) }
+    captureProvidersActivated = true
   }
 
   private fun reportNotificationPermission(granted: Boolean) {

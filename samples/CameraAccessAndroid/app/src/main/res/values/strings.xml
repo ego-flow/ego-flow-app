@@ -63,26 +63,4 @@
     <string name="permission_intro_bluetooth_description" description="Bluetooth permission explanation">Connects to your smart glasses and keeps the active device status up to date.</string>
     <string name="permission_intro_notifications_title" description="Notifications permission title">Notifications</string>
     <string name="permission_intro_notifications_description" description="Notifications permission explanation">Shows active streaming and upload status while EgoFlow runs in the background.</string>
-
-    <!-- Device update required -->
-    <string name="update_required_title" description="Update required banner title">Update required</string>
-    <string name="update_required_firmware_message" description="Firmware update required message">Your glasses firmware needs an update before you can start streaming.</string>
-    <string name="update_required_dat_app_message" description="Glasses app update required message">The app on your glasses needs an update before you can start streaming.</string>
-    <string name="update_required_both_message" description="Both updates required message">Your glasses firmware and app need updates before you can start streaming.</string>
-    <string name="update_firmware_button_title" description="Update firmware button">Update firmware</string>
-    <string name="update_dat_app_button_title" description="Update glasses app button">Update app on glasses</string>
-
-    <!-- Friendly stream/session error messages -->
-    <string name="error_thermal" description="Glasses overheating error">Your glasses are too hot. Let them cool down before streaming again.</string>
-    <string name="error_battery_low" description="Battery low error">Your glasses battery is low. Charge them before streaming.</string>
-    <string name="error_battery_critical" description="Battery critical error">Your glasses battery is too low to keep streaming. Charge them and try again.</string>
-    <string name="error_peak_power_limit">Your glasses reached a power limit. Wait a moment before streaming.</string>
-    <string name="error_peak_power" description="Peak power error">Your glasses hit a power limit and stopped streaming. Try again in a moment.</string>
-    <string name="error_device_disconnected" description="Device disconnected error">Lost connection to your glasses. Reconnect and try again.</string>
-    <string name="error_glasses_not_registered">Register EgoFlow with Meta AI before starting a glasses stream.</string>
-    <string name="error_egoflow_update">Update EgoFlow to connect to your glasses.</string>
-    <string name="error_hinge_closed">Open your glasses and put them on to stream video.</string>
-    <string name="error_stream_timeout" description="Stream timeout error">The stream timed out. Check your connection and try again.</string>
-    <string name="error_glasses_stream_start_timeout" description="Glasses stream did not start after session setup">Your glasses did not start sending video. Put them on, make sure the camera is available, then try again.</string>
-    <string name="error_glasses_stream_ended" description="Glasses ended the video stream">Your glasses ended the stream. Reconnect and try again.</string>
 </resources>

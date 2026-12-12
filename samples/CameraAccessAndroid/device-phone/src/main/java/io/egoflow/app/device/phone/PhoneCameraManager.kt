@@ -1,4 +1,4 @@
-package io.egoflow.app.phone
+package io.egoflow.app.device.phone
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -13,7 +13,15 @@ import io.egoflow.app.core.encoder.YuvFrameConverter
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
-class PhoneCameraManager(private val context: Context) {
+/** What a phone capture session needs from the camera; a seam for tests. */
+internal interface PhoneCamera {
+    var onFrame: ((i420: ByteArray, width: Int, height: Int) -> Unit)?
+    fun start(lifecycleOwner: LifecycleOwner)
+    fun stop()
+    fun captureLatestFrameBitmap(): Bitmap?
+}
+
+internal class PhoneCameraManager(private val context: Context) : PhoneCamera {
     companion object {
         private const val TAG = "PhoneCameraManager"
     }
@@ -24,7 +32,7 @@ class PhoneCameraManager(private val context: Context) {
      * Bitmap on the hot path — that round-trip plus the per-pixel RGB→YUV transcode
      * was the app's biggest per-frame waste.
      */
-    var onFrame: ((i420: ByteArray, width: Int, height: Int) -> Unit)? = null
+    override var onFrame: ((i420: ByteArray, width: Int, height: Int) -> Unit)? = null
 
     private var cameraProvider: ProcessCameraProvider? = null
     private val executor = Executors.newSingleThreadExecutor()
@@ -35,9 +43,14 @@ class PhoneCameraManager(private val context: Context) {
 
     private class Frame(val i420: ByteArray, val width: Int, val height: Int)
 
-    fun start(lifecycleOwner: LifecycleOwner) {
+    // Set by stop(); the provider future can complete after a fast stop, and must not bind then.
+    @Volatile private var stopped = false
+
+    override fun start(lifecycleOwner: LifecycleOwner) {
+        stopped = false
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener({
+            if (stopped) return@addListener
             try {
                 cameraProvider = cameraProviderFuture.get()
 
@@ -70,7 +83,8 @@ class PhoneCameraManager(private val context: Context) {
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun stop() {
+    override fun stop() {
+        stopped = true
         cameraProvider?.unbindAll()
         cameraProvider = null
         latestFrame.set(null)
@@ -79,7 +93,7 @@ class PhoneCameraManager(private val context: Context) {
 
     /** Build a Bitmap from the most recent frame, for the photo-capture share sheet.
      *  Returns null before the first frame arrives. */
-    fun captureLatestFrameBitmap(): Bitmap? {
+    override fun captureLatestFrameBitmap(): Bitmap? {
         val frame = latestFrame.get() ?: return null
         return YuvFrameConverter.i420ToBitmap(frame.i420, frame.width, frame.height)
     }

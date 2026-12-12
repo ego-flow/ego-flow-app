@@ -12,33 +12,22 @@ package io.egoflow.app.stream
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.FileProvider
-import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.meta.wearable.dat.camera.Camera
-import com.meta.wearable.dat.camera.Stream
-import com.meta.wearable.dat.camera.addCamera
-import com.meta.wearable.dat.camera.types.PhotoData
-import com.meta.wearable.dat.camera.types.StreamConfiguration
-import com.meta.wearable.dat.camera.types.StreamError
-import com.meta.wearable.dat.camera.types.StreamState
-import com.meta.wearable.dat.camera.types.VideoFrame
-import com.meta.wearable.dat.core.Wearables
-import com.meta.wearable.dat.core.selectors.DeviceSelector
-import com.meta.wearable.dat.core.session.DeviceSession
-import com.meta.wearable.dat.core.session.DeviceSessionState
-import com.meta.wearable.dat.core.types.DeviceSessionError
-import com.meta.wearable.dat.core.types.RegistrationState
-import io.egoflow.app.R
-import io.egoflow.app.core.capture.api.CaptureFrame
+import io.egoflow.app.capture.CaptureProviderRegistry
+import io.egoflow.app.capture.toStopReason
+import io.egoflow.app.core.capture.api.CaptureConfig
+import io.egoflow.app.core.capture.api.CaptureFrameSink
+import io.egoflow.app.core.capture.api.CaptureProvider
+import io.egoflow.app.core.capture.api.CaptureProviderId
+import io.egoflow.app.core.capture.api.CaptureSession
+import io.egoflow.app.core.capture.api.CaptureStartException
+import io.egoflow.app.core.capture.api.CaptureState
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
 import io.egoflow.app.core.transport.api.TransportDeps
@@ -48,21 +37,18 @@ import io.egoflow.app.core.transport.api.TransportId
 import io.egoflow.app.core.transport.api.TransportStartException
 import io.egoflow.app.core.transport.api.TransportState
 import io.egoflow.app.core.transport.api.VideoCodec
-import io.egoflow.app.phone.PhoneCameraManager
 import io.egoflow.app.settings.SettingsManager
 import io.egoflow.app.stream.rtmp.RtmpVideoCodec
 import io.egoflow.app.transport.http.HttpTransportFactory
 import io.egoflow.app.transport.rtmp.RtmpTransportFactory
 import io.egoflow.app.transport.whip.WhipTransportFactory
 import io.egoflow.app.wearables.WearablesViewModel
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -75,18 +61,21 @@ import kotlinx.coroutines.launch
 
 /**
  * [Streaming ViewModel]
- * Receives video from the glasses/phone camera and pushes it to a server through the `Transport` interface.
+ * Receives video from a capture provider (glasses, phone camera, ...) and pushes it to a server
+ * through the `Transport` interface.
  *
- * This ViewModel is transport-agnostic: it works identically with RtmpTransport or SlabTransport
- * (Phase 2). The transport choice is made by SettingsManager.transportMode, and
- * RtmpTransportFactory / (future) SlabTransportFactory builds the instance.
+ * This ViewModel is source- and transport-agnostic: it drives any CaptureProvider/CaptureSession
+ * pair the same way, and any Transport built by the factory SettingsManager.transportMode picks.
+ * Provider differences (backend device type, foreground service type, labels) come from the
+ * provider's descriptor; nothing here names a provider.
  *
  * Main flow:
- * 1. startStream() / startPhoneCamera() → start local capture + transport.startSession()
- * 2. handleVideoFrame() / phone onFrame → transport.sendFrame(CaptureFrame)
- * 3. Observe transport.state → update UI state (activeCodec, fallback flag, fail handling)
- * 4. stopStream() → local cleanup + transport.stopSession()
- * 5. Failed → stop the stream and return to device selection (no automatic reconnect)
+ * 1. startCapture(providerId) → provider.openSession() + transport.startSession()
+ * 2. Session frames → transport.sendFrame(CaptureFrame)
+ * 3. Observe session.state and transport.state → update UI state
+ * 4. stopStream() → session.stop() + transport.stopSession()
+ * 5. Capture or transport failure → stop the stream and return to device selection (no
+ *    automatic reconnect)
  */
 class StreamViewModel(
     application: Application,
@@ -95,39 +84,27 @@ class StreamViewModel(
 
   companion object {
     private const val TAG = "StreamViewModel"
-    private const val GLASSES_STREAM_START_TIMEOUT_MS = 20_000L
     private val INITIAL_STATE = StreamUiState()
   }
 
-  private val deviceSelector: DeviceSelector = wearablesViewModel.deviceSelector
-  private var session: DeviceSession? = null
-  private var camera: Camera? = null
-  private val stream: Stream? get() = camera?.stream
-  private var phoneCameraManager: PhoneCameraManager? = null
+  private val captureProviders = CaptureProviderRegistry.get(application)
+  private var session: CaptureSession? = null
+  private var activeProvider: CaptureProvider? = null
+  // Kept after stop: the transport may still read it while stopSession drains.
+  @Volatile private var backendDeviceType: String = ""
 
   private val _uiState = MutableStateFlow(INITIAL_STATE)
   val uiState: StateFlow<StreamUiState> = _uiState.asStateFlow()
 
-  private var videoJob: Job? = null
-  private var stateJob: Job? = null
-  private var errorJob: Job? = null
-  private var sessionStateJob: Job? = null
-  private var sessionErrorJob: Job? = null
-  private var addCameraJob: Job? = null
+  private val sessionJobs = mutableListOf<Job>()
   private var transportSessionJob: Job? = null
   private var fpsSamplerJob: Job? = null
-  private var streamStartTimeoutJob: Job? = null
 
   private var currentSessionId: String? = null
   private var stopRequested = false
-  private var streamLifecycleGeneration = 0L
-  // Tracks the prior DeviceSessionState so the session-state collector can tell a
-  // device-initiated resume (PAUSED -> STARTED) from a fresh start.
-  private var previousDeviceSessionState: DeviceSessionState? = null
 
-  // Inbound video frames received from the active source (glasses
-  // session or phone camera). AtomicLong because the producer is
-  // Dispatchers.Default (glasses) or CameraX's executor (phone),
+  // Inbound video frames received from the active capture session.
+  // AtomicLong because the producer is the session's capture thread,
   // while the 1Hz sampler reads from viewModelScope/Main.
   private val inputFrameCount = AtomicLong(0L)
   // Snapshots captured by the FPS sampler so each tick derives a delta.
@@ -139,12 +116,7 @@ class StreamViewModel(
   // SettingsManager.transportMode. Because this ViewModel outlives a single
   // session, the active transport is held in a flow and rebuilt when the user
   // changes the protocol between sessions (see maybeRebuildTransport).
-  private val deviceTypeProvider: () -> String = {
-    when (_uiState.value.streamingMode) {
-      StreamingMode.GLASSES -> "meta_glasses_android"
-      StreamingMode.PHONE -> "phone_android"
-    }
-  }
+  private val deviceTypeProvider: () -> String = { backendDeviceType }
   private var builtTransportMode: TransportId = SettingsManager.transportMode
   private val transportHolder: MutableStateFlow<Transport> =
       MutableStateFlow(buildTransport(builtTransportMode))
@@ -231,441 +203,109 @@ class StreamViewModel(
     wearablesViewModel.onStreamFailed()
   }
 
-  private fun nextStreamLifecycleGeneration(): Long {
-    streamLifecycleGeneration += 1
-    return streamLifecycleGeneration
-  }
-
-  private fun invalidateStreamLifecycle() {
-    streamLifecycleGeneration += 1
-  }
-
-  private fun isActiveLifecycle(generation: Long): Boolean =
-      generation == streamLifecycleGeneration && !stopRequested
-
-  private fun isActiveGlassesLifecycle(
-      generation: Long,
-      deviceSession: DeviceSession,
-  ): Boolean = isActiveLifecycle(generation) && session === deviceSession
-
-  // [Start glasses-mode streaming]
-  // Idempotent: never starts the same session twice (avoids the case where switching
-  // tabs brings StreamScreen back into composition and re-fires the LaunchedEffect).
-  fun startStream() {
-    if (session != null || addCameraJob?.isActive == true) {
-      Log.d(TAG, "startStream ignored -- session already active")
+  // [Start capture]
+  // Idempotent: never starts a second session (avoids the case where switching tabs brings
+  // StreamScreen back into composition and re-fires the LaunchedEffect).
+  fun startCapture(providerId: CaptureProviderId) {
+    if (session != null) {
+      Log.d(TAG, "startCapture ignored -- session already active")
       return
     }
-    // Registration can change between the permission prompt and this screen.
-    if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
-      wearablesViewModel.setRecentError(sessionErrorMessage(DeviceSessionError.NOT_REGISTERED))
+    val provider = captureProviders[providerId]
+    if (provider == null) {
+      Log.e(TAG, "No capture provider with id ${providerId.value}")
       wearablesViewModel.onStreamFailed()
       return
     }
-    val generation = nextStreamLifecycleGeneration()
     stopRequested = false
-    previousDeviceSessionState = null
-    videoJob?.cancel()
-    stateJob?.cancel()
-    errorJob?.cancel()
-    sessionStateJob?.cancel()
-    sessionErrorJob?.cancel()
-    addCameraJob?.cancel()
-    streamStartTimeoutJob?.cancel()
-    streamStartTimeoutJob = null
-
-    StreamingService.start(
-        context = getApplication(),
-        source = StreamingSource.GLASSES,
-        transportMode = streamingServiceTransportMode(SettingsManager.transportMode),
-    )
-
-    _uiState.update { it.copy(streamingMode = StreamingMode.GLASSES) }
-
-    // Transport bootstrap is independent of the glasses session -- start it now so the
-    // RTMP/backend round-trip runs in parallel with the device session spinning up.
-    startTransportSession()
-    startFpsSampler()
-
-    // Subscribe before starting the session. Attach the camera only once it reaches STARTED.
-    Wearables.createSession(deviceSelector)
-        .onSuccess { createdSession ->
-          if (!isActiveLifecycle(generation)) {
-            Log.d(TAG, "Discarding stale created session after stop/restart")
-            createdSession.stop()
-            return@onSuccess
-          }
-          session = createdSession
-          sessionErrorJob =
-              viewModelScope.launch {
-                createdSession.errors.collect { error ->
-                  if (isActiveGlassesLifecycle(generation, createdSession)) {
-                    handleSessionError(error)
-                  }
-                }
-              }
-          observeSessionState(createdSession, generation)
-          createdSession.start()
-        }
-        .onFailure { error, _ ->
-          if (!isActiveLifecycle(generation)) return@onFailure
-          Log.e(TAG, "Failed to create session: ${error.description}")
-          wearablesViewModel.setRecentError(sessionErrorMessage(error))
-          stopStream(StopReason.FATAL_ERROR)
-          wearablesViewModel.onStreamFailed()
-        }
-  }
-
-  // Mirror the DeviceSession lifecycle (IDLE/STARTING/STARTED/PAUSED/STOPPING/STOPPED)
-  // into UI state for the health card's "Device" row, and attach the camera Stream the
-  // first time the session reaches STARTED. A later STARTED (e.g. PAUSED -> STARTED on a
-  // tap-to-resume gesture) finds stream != null and is left alone so the SDK resumes the
-  // existing stream rather than recreating it.
-  private fun observeSessionState(deviceSession: DeviceSession, generation: Long) {
-    sessionStateJob =
-        viewModelScope.launch {
-          deviceSession.state.collect { current ->
-            if (!isActiveGlassesLifecycle(generation, deviceSession)) {
-              Log.d(TAG, "Ignoring stale DeviceSessionState=$current")
-              return@collect
-            }
-            val prev = previousDeviceSessionState
-            previousDeviceSessionState = current
-            Log.i(TAG, "DeviceSessionState transition: $prev -> $current")
-            _uiState.update { it.copy(deviceSessionState = current) }
-            when (current) {
-              DeviceSessionState.STARTED -> {
-                // Reaching STARTED clears any "DAT app update required" surfaced from an
-                // earlier failed attempt.
-                wearablesViewModel.setDatAppUpdateRequired(false)
-                if (prev == DeviceSessionState.PAUSED && stream != null) {
-                  // Device-initiated resume (tap gesture). The SDK resumes the existing
-                  // stream internally -- do NOT recreate it.
-                  Log.d(TAG, "Session resumed from PAUSED -- stream stays alive")
-                } else if (stream == null) {
-                  attachGlassesCamera(deviceSession, generation)
-                }
-              }
-              DeviceSessionState.STOPPED -> {
-                // Unregistering in Meta AI can stop a session without a stream error.
-                val message =
-                    if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
-                      sessionErrorMessage(DeviceSessionError.NOT_REGISTERED)
-                    } else {
-                      getApplication<Application>().getString(R.string.error_glasses_stream_ended)
-                    }
-                wearablesViewModel.setRecentError(message)
-                stopStream(StopReason.GLASSES_STOP)
-                wearablesViewModel.onStreamFailed()
-              }
-              DeviceSessionState.PAUSED -> {
-                // Tap gesture paused the session -- keep the stream alive for resume.
-                Log.d(TAG, "Session paused (tap gesture) -- keeping stream alive for resume")
-              }
-              else -> Unit
-            }
-          }
-        }
-  }
-
-  private fun attachGlassesCamera(deviceSession: DeviceSession, generation: Long) {
-    addCameraJob?.cancel()
-    addCameraJob =
-        viewModelScope.launch {
-          val addResult =
-              deviceSession.addCamera(
-                  StreamConfiguration(
-                      videoQuality = SettingsManager.videoQuality,
-                      frameRate = 30,
-                      // Only RTMP ships pre-encoded HEVC; WHIP and HTTP re-encode from raw
-                      // YUV, so they need uncompressed glasses frames.
-                      compressVideo =
-                          SettingsManager.rtmpCompressVideo &&
-                              SettingsManager.transportMode == TransportId.RTMP,
-                  ),
-              )
-          addResult.onSuccess { addedCamera ->
-            if (!isActiveGlassesLifecycle(generation, deviceSession)) {
-              addedCamera.stop()
-              return@onSuccess
-            }
-            camera = addedCamera
-            val addedStream = addedCamera.stream
-            // Off Main: frame ingestion does the YUV byte-copy (inside
-            // RtmpStreamer.sendGlassesFrame). Main thread should only do UI
-            // work; allocation/encoding belongs on a worker thread (and
-            // ultimately on the RTMP executor).
-            videoJob =
-                viewModelScope.launch(Dispatchers.Default) {
-                  addedStream.videoStream.collect {
-                    if (
-                        isActiveGlassesLifecycle(generation, deviceSession) &&
-                            stream === addedStream
-                    ) {
-                      handleVideoFrame(it)
-                    }
-                  }
-                }
-            stateJob =
-                viewModelScope.launch {
-                  var prevStreamState: StreamState? = null
-                  val lifecycle = GlassesStreamLifecycle()
-                  addedStream.state.collect { current ->
-                    if (
-                        !isActiveGlassesLifecycle(generation, deviceSession) ||
-                            stream !== addedStream
-                    ) {
-                      Log.d(TAG, "Ignoring stale StreamState=$current")
-                      return@collect
-                    }
-                    Log.i(TAG, "StreamState transition: $prevStreamState -> $current")
-                    prevStreamState = current
-                    val terminalState = current == StreamState.STOPPED || current == StreamState.CLOSED
-                    if (!lifecycle.shouldHandle(current)) return@collect
-                    when (current) {
-                      StreamState.STARTING,
-                      StreamState.STARTED ->
-                          scheduleGlassesStreamStartTimeout(
-                              generation = generation,
-                              deviceSession = deviceSession,
-                              addedStream = addedStream,
-                          )
-                      StreamState.STREAMING,
-                      StreamState.PAUSED,
-                      StreamState.STOPPED,
-                      StreamState.CLOSED -> cancelGlassesStreamStartTimeout()
-                      else -> Unit
-                    }
-                    _uiState.update {
-                      val startedAt =
-                          if (current == StreamState.STREAMING && it.streamingStartedAtMs == null) {
-                            SystemClock.elapsedRealtime()
-                          } else {
-                            it.streamingStartedAtMs
-                          }
-                      it.copy(streamState = current, streamingStartedAtMs = startedAt)
-                    }
-                    // With the transport disabled there is no Streaming signal
-                    // from it, so the glasses stream going live is what clears
-                    // the "starting" overlay.
-                    if (current == StreamState.STREAMING && !SettingsManager.rtmpEnabled) {
-                      wearablesViewModel.onStreamStarted()
-                    }
-                    if (terminalState) {
-                      // A terminal stream state can arrive without a session error.
-                      Log.w(TAG, "Glasses stream ended: $current, frames=${inputFrameCount.get()}")
-                      wearablesViewModel.setRecentError(
-                          getApplication<Application>().getString(R.string.error_glasses_stream_ended),
-                      )
-                      stopStream(StopReason.GLASSES_STOP)
-                      wearablesViewModel.onStreamFailed()
-                    }
-                  }
-                }
-            errorJob =
-                viewModelScope.launch {
-                  addedStream.errorStream.collect { error ->
-                    if (
-                        !isActiveGlassesLifecycle(generation, deviceSession) ||
-                            stream !== addedStream
-                    ) {
-                      Log.d(TAG, "Ignoring stale StreamError=$error")
-                      return@collect
-                    }
-                    if (error == StreamError.STREAM_ERROR) {
-                      Log.d(TAG, "Non-critical stream error, stream continues: ${error.description}")
-                      return@collect
-                    }
-                    if (error.isGlassesPause()) {
-                      // Keep the camera attached so the SDK can resume this stream.
-                      wearablesViewModel.setRecentError(streamErrorMessage(error))
-                      return@collect
-                    }
-                    Log.e(TAG, "Fatal glasses stream error: $error (${error.description})")
-                    wearablesViewModel.setRecentError(streamErrorMessage(error))
-                    stopStream(StopReason.FATAL_ERROR)
-                    wearablesViewModel.onStreamFailed()
-                  }
-                }
-            val startResult = addedStream.start()
-            if (
-                !isActiveGlassesLifecycle(generation, deviceSession) ||
-                    stream !== addedStream
-            ) {
-              // stopStream already detached this camera.
-              Log.d(TAG, "Ignoring stale stream start result")
-              return@onSuccess
-            }
-            startResult
-                .onFailure { error, _ ->
-                  if (
-                      !isActiveGlassesLifecycle(generation, deviceSession) ||
-                          stream !== addedStream
-                  ) {
-                    return@onFailure
-                  }
-                  Log.e(TAG, "Failed to start glasses stream: ${error.description}")
-                  wearablesViewModel.setRecentError(streamErrorMessage(error))
-                  stopStream(StopReason.FATAL_ERROR)
-                  wearablesViewModel.onStreamFailed()
-                }
-          }
-          .onFailure { error, _ ->
-            if (!isActiveGlassesLifecycle(generation, deviceSession)) return@onFailure
-            Log.e(TAG, "Failed to attach camera to session: ${error.description}")
-            wearablesViewModel.setRecentError(sessionErrorMessage(error))
-            stopStream(StopReason.FATAL_ERROR)
-            wearablesViewModel.onStreamFailed()
-          }
-        }
-  }
-
-  private fun scheduleGlassesStreamStartTimeout(
-      generation: Long,
-      deviceSession: DeviceSession,
-      addedStream: Stream,
-  ) {
-    streamStartTimeoutJob?.cancel()
-    streamStartTimeoutJob =
-        viewModelScope.launch {
-          delay(GLASSES_STREAM_START_TIMEOUT_MS)
-          val state = _uiState.value
-          if (
-              !stopRequested &&
-                  state.streamingMode == StreamingMode.GLASSES &&
-                  (state.streamState == StreamState.STARTING || state.streamState == StreamState.STARTED) &&
-                  stream === addedStream &&
-                  isActiveGlassesLifecycle(generation, deviceSession)
-          ) {
-            Log.w(
-                TAG,
-                "Glasses stream did not reach STREAMING within ${GLASSES_STREAM_START_TIMEOUT_MS}ms; " +
-                    "frames received=${inputFrameCount.get()}",
-            )
-            wearablesViewModel.setRecentError(
-                getApplication<Application>().getString(R.string.error_glasses_stream_start_timeout),
-            )
-            stopStream(StopReason.FATAL_ERROR)
-            wearablesViewModel.onStreamFailed()
-          }
-        }
-  }
-
-  private fun cancelGlassesStreamStartTimeout() {
-    streamStartTimeoutJob?.cancel()
-    streamStartTimeoutJob = null
-  }
-
-  private fun handleSessionError(error: DeviceSessionError) {
-    if (error == DeviceSessionError.DWA_OUT_OF_STU_RANGE) {
-      Log.w(TAG, "Non-blocking glasses compatibility warning: ${error.description}")
-      return
-    }
-    val aliveMs =
-        _uiState.value.streamingStartedAtMs?.let { SystemClock.elapsedRealtime() - it }
-    Log.e(
-        TAG,
-        "Session error: $error (${error.description}) after ${aliveMs ?: "?"}ms of STREAMING, " +
-            "frames received=${inputFrameCount.get()}",
-    )
-    val alreadyShowingUpdateRequired =
-        wearablesViewModel.uiState.value.isFirmwareUpdateRequired ||
-            wearablesViewModel.uiState.value.isDatAppUpdateRequired
-
-    // The glasses ended the session from their side (folded, taken off, battery, etc.).
-    // This is a normal glasses-initiated stop -- never infer an app-update requirement from
-    // it. Update-required is reported explicitly by the SDK via the dedicated error below.
-    if (error == DeviceSessionError.SESSION_ENDED_BY_DEVICE) {
-      // If we're already prompting for an update, a follow-up device-ended error is just
-      // noise -- don't overwrite the message.
-      if (!alreadyShowingUpdateRequired) {
-        wearablesViewModel.setRecentError(sessionErrorMessage(error))
-      }
-      stopStream(StopReason.GLASSES_STOP)
-      wearablesViewModel.onStreamFailed()
-      return
-    }
-
-    if (error == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
-      wearablesViewModel.setDatAppUpdateRequired(true)
-    }
-    wearablesViewModel.setRecentError(sessionErrorMessage(error))
-    stopStream(StopReason.FATAL_ERROR)
-    wearablesViewModel.onStreamFailed()
-  }
-
-  // Map known thermal/battery/power/connectivity faults to clear user-facing copy; fall back
-  // to the SDK's own description for anything else.
-  private fun sessionErrorMessage(error: DeviceSessionError): String {
-    val resId =
-        when (error) {
-          DeviceSessionError.THERMAL_CRITICAL,
-          DeviceSessionError.THERMAL_EMERGENCY -> R.string.error_thermal
-          DeviceSessionError.BATTERY_CRITICAL -> R.string.error_battery_critical
-          DeviceSessionError.PEAK_POWER_SHUTDOWN -> R.string.error_peak_power
-          DeviceSessionError.DEVICE_DISCONNECTED -> R.string.error_device_disconnected
-          DeviceSessionError.NOT_REGISTERED -> R.string.error_glasses_not_registered
-          DeviceSessionError.INSUFFICIENT_SDK_VERSION -> R.string.error_egoflow_update
-          else -> null
-        }
-    return resId?.let { getApplication<Application>().getString(it) } ?: error.description
-  }
-
-  private fun streamErrorMessage(error: StreamError): String {
-    val resId =
-        when (error) {
-          StreamError.HINGE_CLOSED -> R.string.error_hinge_closed
-          StreamError.THERMAL_HOT -> R.string.error_thermal
-          StreamError.BATTERY_LOW -> R.string.error_battery_low
-          StreamError.PEAK_POWER_LIMIT -> R.string.error_peak_power_limit
-          StreamError.TIMEOUT -> R.string.error_stream_timeout
-          else -> null
-        }
-    return resId?.let { getApplication<Application>().getString(it) } ?: error.description
-  }
-
-  // [Start phone-camera mode]
-  // Idempotent (same reason as startStream).
-  fun startPhoneCamera(lifecycleOwner: LifecycleOwner) {
-    if (phoneCameraManager != null) {
-      Log.d(TAG, "startPhoneCamera ignored -- camera already active")
-      return
-    }
-    nextStreamLifecycleGeneration()
-    stopRequested = false
-    val manager = PhoneCameraManager(getApplication())
-    phoneCameraManager = manager
-    manager.onFrame = { i420, width, height ->
-      // CameraX delivers on its own executor (not Main), so the transport send
-      // stays off Main. The camera manager keeps the latest frame for capturePhoto;
-      // we no longer stash a per-frame Bitmap in UI state.
+    val config =
+        CaptureConfig(
+            quality = SettingsManager.videoQuality,
+            frameRate = 30,
+            passthroughCodec = passthroughCodec(),
+        )
+    // Called on the session's capture thread, never Main. No per-frame UI state updates
+    // here -- the StreamUiState diff would re-render the Compose tree on every frame.
+    val sink = CaptureFrameSink { frame ->
       inputFrameCount.incrementAndGet()
-      // Fresh array per frame (never mutated afterwards); CameraX gives no device clock
-      // the transports can use, so frames are stamped on arrival.
-      transport.sendFrame(CaptureFrame.Raw(i420, width, height, devicePtsUs = null))
+      transport.sendFrame(frame)
     }
-    _uiState.update {
-      it.copy(
-          streamingMode = StreamingMode.PHONE,
-          streamState = StreamState.STREAMING,
-          streamingStartedAtMs = SystemClock.elapsedRealtime(),
-      )
-    }
+    val opened =
+        try {
+          provider.openSession(config, sink)
+        } catch (error: CaptureStartException) {
+          Log.w(TAG, "Capture did not start (${error.reason}): ${error.message}")
+          error.message?.let { wearablesViewModel.setRecentError(it) }
+          wearablesViewModel.onStreamFailed()
+          return
+        }
+    session = opened
+    activeProvider = provider
+    backendDeviceType = provider.descriptor.backendDeviceType
+    _uiState.update { it.copy(activeProvider = provider.descriptor) }
+
     StreamingService.start(
         context = getApplication(),
-        source = StreamingSource.PHONE,
+        foregroundServiceType = provider.descriptor.foregroundServiceType,
+        sourceName = provider.descriptor.displayName,
         transportMode = streamingServiceTransportMode(SettingsManager.transportMode),
     )
+    // Transport bootstrap is independent of the capture session -- start it now so the
+    // backend round-trip runs in parallel with the device spinning up.
     startTransportSession()
     startFpsSampler()
-    manager.start(lifecycleOwner)
-    // Phone capture is live immediately; with the transport disabled there is
-    // no later Streaming signal, so clear the "starting" overlay here.
-    if (!SettingsManager.rtmpEnabled) {
-      wearablesViewModel.onStreamStarted()
-    }
-    Log.d(TAG, "Phone camera mode started")
+    observeSession(opened)
   }
+
+  private fun observeSession(opened: CaptureSession) {
+    sessionJobs +=
+        viewModelScope.launch {
+          opened.state.collect { if (session === opened) onCaptureState(it) }
+        }
+    sessionJobs +=
+        viewModelScope.launch {
+          opened.deviceStatus.collect { status ->
+            if (session === opened) _uiState.update { it.copy(deviceStatus = status) }
+          }
+        }
+    sessionJobs +=
+        viewModelScope.launch {
+          opened.notices.collect { if (session === opened) wearablesViewModel.setRecentError(it) }
+        }
+  }
+
+  private fun onCaptureState(state: CaptureState) {
+    _uiState.update {
+      val startedAt =
+          if (state == CaptureState.Streaming && it.streamingStartedAtMs == null) {
+            SystemClock.elapsedRealtime()
+          } else {
+            it.streamingStartedAtMs
+          }
+      it.copy(captureState = state, streamingStartedAtMs = startedAt)
+    }
+    when (state) {
+      // With the transport disabled there is no Streaming signal from it, so the source going
+      // live is what clears the "starting" overlay.
+      CaptureState.Streaming -> if (!SettingsManager.rtmpEnabled) wearablesViewModel.onStreamStarted()
+      is CaptureState.Ended -> {
+        Log.w(TAG, "Capture ended (${state.reason}), frames=${inputFrameCount.get()}")
+        state.message?.let { wearablesViewModel.setRecentError(it) }
+        stopStream(state.reason.toStopReason())
+        wearablesViewModel.onStreamFailed()
+      }
+      else -> Unit
+    }
+  }
+
+  // Only RTMP ships pre-encoded HEVC; WHIP and HTTP re-encode from raw YUV, so they need raw
+  // frames. Providers that cannot encode on the device ignore this and send raw frames.
+  private fun passthroughCodec(): VideoCodec? =
+      if (SettingsManager.rtmpCompressVideo && SettingsManager.transportMode == TransportId.RTMP) {
+        VideoCodec.HEVC
+      } else {
+        null
+      }
 
   /** Hands off the rest of session-startup to the Transport. Wrapped
    *  in its own job so cancellation (via stopStream) interrupts a
@@ -755,52 +395,27 @@ class StreamViewModel(
   }
 
   // [Stop streaming]
-  // Called on Stop-button tap or when the glasses connection ends.
+  // Called on Stop-button tap or when the capture session ends.
   fun stopStream(
       reason: StopReason = StopReason.USER_STOP,
       notifyOnSuccess: Boolean = false,
   ) {
     Log.i(TAG, "stopStream requested reason=$reason notifyOnSuccess=$notifyOnSuccess")
-    val serviceSource =
-        when (_uiState.value.streamingMode) {
-          StreamingMode.GLASSES -> StreamingSource.GLASSES
-          StreamingMode.PHONE -> StreamingSource.PHONE
-        }
+    val stoppedProvider = activeProvider
     val serviceTransportMode = streamingServiceTransportMode(builtTransportMode)
     stopRequested = true
-    invalidateStreamLifecycle()
     transportSessionJob?.cancel()
     fpsSamplerJob?.cancel()
     fpsSamplerJob = null
-    streamStartTimeoutJob?.cancel()
-    streamStartTimeoutJob = null
 
-    addCameraJob?.cancel()
-    addCameraJob = null
-    videoJob?.cancel()
-    videoJob = null
-    stateJob?.cancel()
-    stateJob = null
-    errorJob?.cancel()
-    errorJob = null
-    sessionStateJob?.cancel()
-    sessionStateJob = null
-    sessionErrorJob?.cancel()
-    sessionErrorJob = null
-    // Camera owns the stream in DAT 1.x. Detach it before ending the session.
-    val activeCamera = camera
+    sessionJobs.forEach { it.cancel() }
+    sessionJobs.clear()
     val activeSession = session
-    camera = null
     session = null
-    activeCamera?.stop()
-    if (activeSession != null && activeSession.state.value != DeviceSessionState.STOPPED) {
-      activeSession.stop()
-    }
-    previousDeviceSessionState = null
-    phoneCameraManager?.stop()
-    phoneCameraManager = null
-    // deviceSessionState is now sourced from the active DeviceSession.state, so it's
-    // scoped to this stream's lifecycle -- reset it with the rest of the UI state.
+    activeProvider = null
+    activeSession?.stop()
+    // Capture and device state are scoped to this stream's lifecycle -- reset them with the
+    // rest of the UI state.
     _uiState.update { INITIAL_STATE }
     currentSessionId = null
 
@@ -816,11 +431,15 @@ class StreamViewModel(
             wearablesViewModel.setRecentError("Failed to stop transport: ${e.message}")
             false
           }
-      StreamingService.stop(
-          context = getApplication(),
-          source = serviceSource,
-          transportMode = serviceTransportMode,
-      )
+      // Only a started capture brought the service up.
+      if (stoppedProvider != null) {
+        StreamingService.stop(
+            context = getApplication(),
+            foregroundServiceType = stoppedProvider.descriptor.foregroundServiceType,
+            sourceName = stoppedProvider.descriptor.displayName,
+            transportMode = serviceTransportMode,
+        )
+      }
       if (notifyOnSuccess && stopOk) {
         wearablesViewModel.setRecentSuccess("Streaming stopped successfully.")
       }
@@ -836,38 +455,23 @@ class StreamViewModel(
       Log.d(TAG, "Photo capture already in progress, ignoring request")
       return
     }
+    val activeSession = session
+    if (activeSession == null || uiState.value.captureState != CaptureState.Streaming) {
+      Log.w(TAG, "Cannot capture photo: stream not active (state=${uiState.value.captureState})")
+      return
+    }
 
-    if (uiState.value.streamState == StreamState.STREAMING) {
-      if (uiState.value.streamingMode == StreamingMode.PHONE) {
-        // Build the Bitmap once, on tap, from the camera's latest I420 frame
-        // (the hot path no longer produces a Bitmap per frame).
-        phoneCameraManager?.captureLatestFrameBitmap()?.let { frame ->
-          _uiState.update { it.copy(capturedPhoto = frame, isShareDialogVisible = true) }
+    Log.d(TAG, "Starting photo capture")
+    _uiState.update { it.copy(isCapturing = true) }
+    viewModelScope.launch {
+      val photo = activeSession.capturePhoto()
+      _uiState.update {
+        if (photo != null && session === activeSession) {
+          it.copy(isCapturing = false, capturedPhoto = photo, isShareDialogVisible = true)
+        } else {
+          it.copy(isCapturing = false)
         }
-        return
       }
-
-      Log.d(TAG, "Starting photo capture")
-      _uiState.update { it.copy(isCapturing = true) }
-
-      viewModelScope.launch {
-        stream
-            ?.capturePhoto()
-            ?.onSuccess { photoData ->
-              Log.d(TAG, "Photo capture successful")
-              handlePhotoData(photoData)
-              _uiState.update { it.copy(isCapturing = false) }
-            }
-            ?.onFailure { error, _ ->
-              Log.e(TAG, "Photo capture failed: ${error.description}")
-              _uiState.update { it.copy(isCapturing = false) }
-            }
-      }
-    } else {
-      Log.w(
-          TAG,
-          "Cannot capture photo: stream not active (state=${uiState.value.streamState})",
-      )
     }
   }
 
@@ -902,19 +506,6 @@ class StreamViewModel(
     } catch (e: IOException) {
       Log.e("StreamViewModel", "Failed to share photo", e)
     }
-  }
-
-  // [Handle glasses video frame]
-  // Compressed mode: pass the original HEVC bitstream straight through to the transport (no re-encoding)
-  // Uncompressed mode: pass the YUV frame straight through to the transport
-  //
-  // Runs on Dispatchers.Default (see startStream). No per-frame state
-  // updates here -- the StreamUiState diff would re-render the Compose
-  // tree on every video frame. Health-card style metrics belong on the
-  // transport/encoder side, not in the UI flow.
-  private fun handleVideoFrame(videoFrame: VideoFrame) {
-    inputFrameCount.incrementAndGet()
-    transport.sendFrame(videoFrame.toCaptureFrame())
   }
 
   // ----- Transport failure handling -----
@@ -953,91 +544,9 @@ class StreamViewModel(
         "Streaming stopped due to an unexpected error. Please try again."
   }
 
-  private fun handlePhotoData(photo: PhotoData) {
-    val capturedPhoto =
-        when (photo) {
-          is PhotoData.Bitmap -> photo.bitmap
-          is PhotoData.HEIC -> {
-            val byteArray = ByteArray(photo.data.remaining())
-            photo.data.get(byteArray)
-
-            val exifInfo = getExifInfo(byteArray)
-            val transform = getTransform(exifInfo)
-            decodeHeic(byteArray, transform)
-          }
-        }
-    _uiState.update { it.copy(capturedPhoto = capturedPhoto, isShareDialogVisible = true) }
-  }
-
-  private fun decodeHeic(heicBytes: ByteArray, transform: Matrix): Bitmap {
-    val bitmap = BitmapFactory.decodeByteArray(heicBytes, 0, heicBytes.size)
-    return applyTransform(bitmap, transform)
-  }
-
-  private fun getExifInfo(heicBytes: ByteArray): ExifInterface? {
-    return try {
-      ByteArrayInputStream(heicBytes).use { inputStream -> ExifInterface(inputStream) }
-    } catch (e: IOException) {
-      Log.w(TAG, "Failed to read EXIF from HEIC", e)
-      null
-    }
-  }
-
-  private fun getTransform(exifInfo: ExifInterface?): Matrix {
-    val matrix = Matrix()
-
-    if (exifInfo == null) {
-      return matrix
-    }
-
-    when (
-        exifInfo.getAttributeInt(
-            ExifInterface.TAG_ORIENTATION,
-            ExifInterface.ORIENTATION_NORMAL,
-        )
-    ) {
-      ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
-      ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-      ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
-      ExifInterface.ORIENTATION_TRANSPOSE -> {
-        matrix.postRotate(90f)
-        matrix.postScale(-1f, 1f)
-      }
-      ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-      ExifInterface.ORIENTATION_TRANSVERSE -> {
-        matrix.postRotate(270f)
-        matrix.postScale(-1f, 1f)
-      }
-      ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-      ExifInterface.ORIENTATION_NORMAL,
-      ExifInterface.ORIENTATION_UNDEFINED -> {}
-    }
-
-    return matrix
-  }
-
-  private fun applyTransform(bitmap: Bitmap, matrix: Matrix): Bitmap {
-    if (matrix.isIdentity) {
-      return bitmap
-    }
-
-    return try {
-      val transformed =
-          Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-      if (transformed != bitmap) {
-        bitmap.recycle()
-      }
-      transformed
-    } catch (e: OutOfMemoryError) {
-      Log.e(TAG, "Failed to apply transformation due to memory", e)
-      bitmap
-    }
-  }
-
   override fun onCleared() {
     stopStream()
     transportSessionJob?.cancel()
-    stateJob?.cancel()
     super.onCleared()
   }
 

@@ -7,34 +7,30 @@
  * Modified in this repository for EgoFlow; see THIRD_PARTY_NOTICES.md.
  */
 
-// StreamUiState - DAT Camera Streaming UI State
-//
-// This data class manages UI state for camera streaming operations using the DAT API.
+// StreamUiState - capture + transport UI state for the stream screen
 
 package io.egoflow.app.stream
 
 import android.graphics.Bitmap
-import com.meta.wearable.dat.camera.types.StreamState
-import com.meta.wearable.dat.core.session.DeviceSessionState
+import io.egoflow.app.core.capture.api.CaptureProviderDescriptor
+import io.egoflow.app.core.capture.api.CaptureState
+import io.egoflow.app.core.capture.api.CaptureStatus
 import io.egoflow.app.core.transport.api.TransportState
 import io.egoflow.app.stream.rtmp.RtmpVideoCodec
 
-enum class StreamingMode { GLASSES, PHONE }
-
 data class StreamUiState(
-    // Device-level session on the glasses (IDLE/STARTING/STARTED/
-    // PAUSED/STOPPING/STOPPED). Null when no glasses session is active
-    // -- e.g. phone-camera mode, or before streaming starts. Sourced
-    // from the active DeviceSession.state; the current session API removed the passive
-    // Wearables.getDeviceSessionState flow, so this only populates while
-    // a glasses session is live.
-    val deviceSessionState: DeviceSessionState? = null,
-    val streamState: StreamState = StreamState.STOPPED,
+    // Provider of the running session; null before a session starts.
+    val activeProvider: CaptureProviderDescriptor? = null,
+    // Source-side capture lifecycle; null before a session starts.
+    val captureState: CaptureState? = null,
+    // Device-side link status worded by the provider (for example the glasses' own session).
+    // Null when the source has no separate device link, e.g. the phone camera; the health
+    // card then hides the "Device" row.
+    val deviceStatus: CaptureStatus? = null,
     val transportState: TransportState = TransportState.Idle,
     val capturedPhoto: Bitmap? = null,
     val isShareDialogVisible: Boolean = false,
     val isCapturing: Boolean = false,
-    val streamingMode: StreamingMode = StreamingMode.GLASSES,
     val activeRepositoryId: String? = null,
     val activeRepositoryName: String? = null,
     val publishTarget: String? = null,

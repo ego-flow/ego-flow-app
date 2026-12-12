@@ -17,11 +17,6 @@ import io.egoflow.app.MainActivity
 import io.egoflow.app.R
 import io.egoflow.app.core.transport.api.TransportId
 
-enum class StreamingSource {
-  GLASSES,
-  PHONE,
-}
-
 /**
  * Foreground service that keeps the camera streaming alive when the screen is locked
  * or the app is in the background.
@@ -44,14 +39,26 @@ class StreamingService : Service() {
     private const val WAKELOCK_TAG = "EgoFlow::StreamingWakeLock"
     private const val ACTION_STOP =
         "io.egoflow.app.stream.ACTION_STOP"
-    private const val EXTRA_SOURCE = "io.egoflow.app.stream.EXTRA_SOURCE"
+    private const val EXTRA_SOURCE_NAME = "io.egoflow.app.stream.EXTRA_SOURCE_NAME"
+    private const val EXTRA_CAPTURE_SERVICE_TYPE = "io.egoflow.app.stream.EXTRA_CAPTURE_SERVICE_TYPE"
     private const val EXTRA_TRANSPORT_MODE = "io.egoflow.app.stream.EXTRA_TRANSPORT_MODE"
 
-    fun start(context: Context, source: StreamingSource, transportMode: TransportId) {
+    /**
+     * @param foregroundServiceType the capture provider's `FOREGROUND_SERVICE_TYPE_*`; it must
+     *   also be listed on this service in the manifest.
+     * @param sourceName the provider's display name, for the notification.
+     */
+    fun start(
+        context: Context,
+        foregroundServiceType: Int,
+        sourceName: String,
+        transportMode: TransportId,
+    ) {
       val intent =
           Intent(context, StreamingService::class.java).apply {
             `package` = context.packageName
-            putExtra(EXTRA_SOURCE, source.name)
+            putExtra(EXTRA_CAPTURE_SERVICE_TYPE, foregroundServiceType)
+            putExtra(EXTRA_SOURCE_NAME, sourceName)
             putExtra(EXTRA_TRANSPORT_MODE, transportMode.name)
           }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -63,7 +70,8 @@ class StreamingService : Service() {
 
     fun stop(
         context: Context,
-        source: StreamingSource,
+        foregroundServiceType: Int,
+        sourceName: String,
         transportMode: TransportId,
     ) {
       // Route stop requests through onStartCommand instead of stopService so the service always
@@ -74,7 +82,8 @@ class StreamingService : Service() {
           Intent(context, StreamingService::class.java).apply {
             `package` = context.packageName
             action = ACTION_STOP
-            putExtra(EXTRA_SOURCE, source.name)
+            putExtra(EXTRA_CAPTURE_SERVICE_TYPE, foregroundServiceType)
+            putExtra(EXTRA_SOURCE_NAME, sourceName)
             putExtra(EXTRA_TRANSPORT_MODE, transportMode.name)
           }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -97,18 +106,23 @@ class StreamingService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     Log.d(TAG, "Service started action=${intent?.action}")
-    val source = sourceFromIntent(intent)
+    val sourceName = intent?.getStringExtra(EXTRA_SOURCE_NAME)
+    // A sticky restart delivers a null intent; fall back to the type the service always
+    // defaulted to.
+    val captureServiceType =
+        intent?.getIntExtra(EXTRA_CAPTURE_SERVICE_TYPE, 0)?.takeIf { it != 0 }
+            ?: ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
     val transportMode = transportModeFromIntent(intent)
 
     // Always promote to foreground first -- this is the single contract the platform enforces
     // within the post-startForegroundService grace window. Deferring this call for any reason
     // (including a pending stop) triggers ForegroundServiceDidNotStartInTimeException.
-    val notification = createNotification(notificationText(source, transportMode, intent?.action))
+    val notification = createNotification(notificationText(sourceName, transportMode, intent?.action))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       startForeground(
           NOTIFICATION_ID,
           notification,
-          foregroundServiceType(source, transportMode),
+          foregroundServiceType(captureServiceType, transportMode),
       )
     } else {
       startForeground(NOTIFICATION_ID, notification)
@@ -159,12 +173,6 @@ class StreamingService : Service() {
           PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
 
-  private fun sourceFromIntent(intent: Intent?): StreamingSource =
-      intent
-          ?.getStringExtra(EXTRA_SOURCE)
-          ?.let { value -> runCatching { StreamingSource.valueOf(value) }.getOrNull() }
-          ?: StreamingSource.GLASSES
-
   private fun transportModeFromIntent(intent: Intent?): TransportId =
       intent
           ?.getStringExtra(EXTRA_TRANSPORT_MODE)
@@ -172,23 +180,18 @@ class StreamingService : Service() {
           ?: TransportId.RTMP
 
   private fun notificationText(
-      source: StreamingSource,
+      sourceName: String?,
       transportMode: TransportId,
       action: String?,
   ): String =
       when {
         action == ACTION_STOP && transportMode == TransportId.HTTP -> "Finishing upload..."
         action == ACTION_STOP -> "Finishing stream..."
-        source == StreamingSource.PHONE -> "Streaming from your phone camera"
-        else -> "Streaming from your glasses"
+        sourceName != null -> "Streaming from $sourceName"
+        else -> "Streaming"
       }
 
-  private fun foregroundServiceType(source: StreamingSource, transportMode: TransportId): Int {
-    val captureType =
-        when (source) {
-          StreamingSource.GLASSES -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-          StreamingSource.PHONE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        }
+  private fun foregroundServiceType(captureType: Int, transportMode: TransportId): Int {
     return if (transportMode == TransportId.HTTP) {
       captureType or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
     } else {

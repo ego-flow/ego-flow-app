@@ -1,4 +1,4 @@
-package io.egoflow.app.stream
+package io.egoflow.app.device.meta
 
 import com.meta.wearable.dat.camera.types.VideoFrame
 import io.egoflow.app.core.capture.api.CaptureFrame

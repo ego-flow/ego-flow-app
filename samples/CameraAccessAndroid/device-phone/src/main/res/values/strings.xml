@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_display_name" description="Short name of the phone camera capture source">Phone camera</string>
+    <string name="phone_start_action" description="Button that starts a stream from the phone camera">Start on Phone</string>
+    <string name="phone_permission_denied" description="The camera permission is missing">Allow camera access in system settings to stream from your phone.</string>
+</resources>
