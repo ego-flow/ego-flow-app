@@ -44,11 +44,12 @@ For Android changes:
 
 ```bash
 cd samples/CameraAccessAndroid
-./gradlew test
+./gradlew testDebugUnitTest
 ./gradlew assembleDebug
 ```
 
-The Android build requires local Meta/GitHub credentials documented in the README. Keep
+With release signing configured, run `./gradlew test` for both variants.
+Gradle resolves DAT from Maven Central. See the README for Meta device setup. Keep
 `local.properties`, `keystore.properties`, tokens, client secrets, signing keys, and generated
 artifacts out of Git.
 

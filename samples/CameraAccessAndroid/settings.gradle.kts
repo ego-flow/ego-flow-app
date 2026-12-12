@@ -7,11 +7,6 @@
  * Modified in this repository for EgoFlow; see THIRD_PARTY_NOTICES.md.
  */
 
-import java.util.Properties
-import kotlin.io.path.div
-import kotlin.io.path.exists
-import kotlin.io.path.inputStream
-
 pluginManagement {
   repositories {
     google {
@@ -26,26 +21,11 @@ pluginManagement {
   }
 }
 
-val localProperties =
-    Properties().apply {
-      val localPropertiesPath = rootDir.toPath() / "local.properties"
-      if (localPropertiesPath.exists()) {
-        load(localPropertiesPath.inputStream())
-      }
-    }
-
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
     google()
     mavenCentral()
-    maven {
-      url = uri("https://maven.pkg.github.com/facebook/meta-wearables-dat-android")
-      credentials {
-        username = "" // not needed
-        password = System.getenv("GITHUB_TOKEN") ?: localProperties.getProperty("github_token")
-      }
-    }
   }
 }
 

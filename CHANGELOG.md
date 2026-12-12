@@ -2,6 +2,14 @@
 
 All notable changes to EgoFlow App are documented in this file.
 
+## v0.0.2 (unreleased)
+
+- Upgrade Meta Wearables DAT for Android from 0.8.0 to 1.1.1. Gradle now uses Maven
+  Central without a GitHub token. The app targets JVM 11 bytecode with the same Android minimum.
+- Attach the camera through the device session and release it on teardown. Keep the stream
+  attached during recoverable glasses pauses and handle session stops after unregistration.
+- Report registration failures and prompt for an EgoFlow update when the SDK is too old.
+
 ## v0.0.1
 
 ### Added

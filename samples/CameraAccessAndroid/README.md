@@ -2,7 +2,7 @@
 
 The primary, server-integrated EgoFlow app. It connects to Meta AI (DAT) glasses, shows a live
 camera preview, captures photos, and publishes the live feed to an EgoFlow backend over one of the
-two supported `v0.0.1` transports (**RTMP/RTMPS or HTTP-chunk**). Adapted from Meta's
+two supported transports (**RTMP/RTMPS or HTTP-chunk**). Adapted from Meta's
 `CameraAccess` DAT sample. A WHIP implementation remains in the source tree as a dormant
 experimental module, but the shipping UI does not select it.
 
@@ -65,7 +65,7 @@ in its own module. See [`docs/03. project_architecture.md`](../../docs/03.%20pro
 - Android Studio Arctic Fox (2021.3.1) or newer
 - JDK 17 (with `javac`). If your system default points at a JRE-only install (e.g. `/usr/lib/jvm/java-21-openjdk-amd64` on some Debian/Ubuntu setups), export `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64` before running Gradle.
 - Android SDK: `compileSdk 35`, `minSdk 31` (Android 12.0+)
-- A GitHub classic personal access token with `read:packages` (to download the Meta Wearables DAT SDK)
+- Gradle resolves Meta Wearables DAT `1.1.1` from Maven Central without a GitHub token.
 - A Meta AI glasses device for testing (optional for development)
 
 ## Building the app
@@ -78,20 +78,18 @@ in its own module. See [`docs/03. project_architecture.md`](../../docs/03.%20pro
 
    ```properties
    sdk.dir=/path/to/your/Android/sdk
-   github_token=YOUR_GITHUB_PAT
    mwdat_application_id=YOUR_META_WEARABLES_APP_ID
    mwdat_client_token=YOUR_META_WEARABLES_CLIENT_TOKEN
    ```
 
    - `sdk.dir`: path to your Android SDK installation. Android Studio sets this automatically; for manual builds, find it in **Android Studio > Settings > Android SDK** (the *Android SDK Location* field) or set `ANDROID_HOME` and use that path.
-   - `github_token`: a GitHub personal access token (classic) with `read:packages` scope, required to download the Meta Wearables DAT SDK. May instead be supplied as the `GITHUB_TOKEN` environment variable. See [SDK for Android setup](https://wearables.developer.meta.com/docs/getting-started-toolkit/#sdk-for-android-setup).
    - `mwdat_application_id` / `mwdat_client_token`: app credentials from Meta Wearables Developer Center, injected into the manifest at build time. They may instead be supplied as `MWDAT_APPLICATION_ID` and `MWDAT_CLIENT_TOKEN` environment variables. Do not commit these values.
 1. Click **File** > **Sync Project with Gradle Files**
 1. Click **Run** > **Run...** > **app**
 
 > **There is no `Secrets.kt`.** Runtime configuration (server URL, credentials, transport,
 > repository) is entered in-app and stored in SharedPreferences — nothing is compiled in. The only
-> build-time secrets are `github_token`, `mwdat_application_id`, `mwdat_client_token`, and, for
+> build-time secrets are `mwdat_application_id`, `mwdat_client_token`, and, for
 > signed release builds, `keystore.properties` (gitignored; template `keystore.properties.example`
 > with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Without release signing
 > credentials, debug builds use AGP's default debug keystore, and a requested release build
@@ -170,15 +168,15 @@ the verified release flow keeps **Stream audio** off.
 
 ## Tests
 
-JVM unit tests (JUnit4 + OkHttp MockWebServer) live in the transport modules:
+JVM unit tests (JUnit4 + OkHttp MockWebServer) cover the app and transport modules:
 
 ```bash
-./gradlew test
+./gradlew testDebugUnitTest
 ```
 
 Coverage: `:transport-rtmp` (`EgoFlowAuthClient`, `EgoFlowBackendClient` HTTP-stream handling, RTMP
 diagnostics/publisher/packetizer/queue/failures), `:transport-whip` (`WhipClientTest`), and
-`:transport-http` (`FragmentedMp4MuxerTest`). The `:app` module has no unit tests.
+`:transport-http` (`FragmentedMp4MuxerTest`). The `:app` tests cover DAT pauses and terminal stream states.
 
 ## Troubleshooting
 
