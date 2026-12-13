@@ -5,6 +5,7 @@
  */
 
 import XCTest
+import CaptureCore
 import MWDATMockDevice
 import AVFoundation
 @testable import EgoFlow
@@ -141,7 +142,9 @@ final class EgoFlowTests: XCTestCase {
         try await checkRecording(.hevc)
     }
 
-    private func checkRecording(_ codec: Encoding) async throws {
+    @MainActor
+    private func checkRecording(_ codec: Encoding, device: String = "iphone_camera_ios",
+                                run: ((API) async throws -> Void)? = nil) async throws {
         var file = Data()
         var count = 0
         var finished = false
@@ -152,6 +155,7 @@ final class EgoFlowTests: XCTestCase {
             case "/api/v1/streams/register":
                 let json = try JSONDecoder().decode([String: String].self, from: data)
                 XCTAssertEqual(json["ingestType"], "HTTP")
+                XCTAssertEqual(json["deviceType"], device)
                 return (201, ["recordingSessionId": sessionID])
             case "/api/v1/streams/\(sessionID)/publish-ticket":
                 return (200, ["publish_ticket": "test", "stream_path": path])
@@ -173,10 +177,14 @@ final class EgoFlowTests: XCTestCase {
             }
         }
         let api = try client()
-        let (id, grant) = try await api.register(repository: "r", device: "iphone_camera_ios", live: false)
-        try await api.begin(id, grant: grant)
-        let recorder = HTTPRecorder(api: api, id: id, codec: codec) { XCTFail($0.localizedDescription) }
-        try await frames(to: recorder)
+        if let run {
+            try await run(api)
+        } else {
+            let (id, grant) = try await api.register(repository: "r", device: device, live: false)
+            try await api.begin(id, grant: grant)
+            let recorder = HTTPRecorder(api: api, id: id, codec: codec) { XCTFail($0.localizedDescription) }
+            try await frames(to: recorder)
+        }
         XCTAssertTrue(finished)
         XCTAssertGreaterThanOrEqual(count, 3)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).mp4")
@@ -253,8 +261,9 @@ extension EgoFlowTests {
         device.don()
         device.services.camera.setCameraFeed(fileURL: url)
         try await Task.sleep(for: .seconds(1))
-        let glasses = Glasses()
-        for _ in 0..<50 where !glasses.available || !glasses.registered {
+        let registry = try CaptureRegistry(linkedProviders())
+        let glasses = try XCTUnwrap(registry["meta"])
+        for _ in 0..<50 where !glasses.status.canStart {
             try await Task.sleep(for: .milliseconds(100))
         }
         try await glasses.requestAccess()
@@ -263,11 +272,10 @@ extension EgoFlowTests {
             try await Task.sleep(for: .seconds(10))
             output.finish(throwing: FlowError("Mock camera timed out"))
         }
-        defer {
-            deadline.cancel()
-            glasses.stop()
-        }
-        try glasses.start(quality: .medium, direct: direct, output: output)
+        defer { deadline.cancel() }
+        let config = try glasses.descriptor.configuration(quality: .medium, direct: direct)
+        let session = try glasses.openSession(config: config, output: output) { _ in }
+        addTeardownBlock { await session.stop() }
         var iterator = frames.makeAsyncIterator()
         let count = publisher == nil ? 1 : 45
         for _ in 0..<count {
@@ -275,6 +283,145 @@ extension EgoFlowTests {
             if direct { XCTAssertEqual(sample.formatDescription?.mediaSubType, .hevc) }
             else { XCTAssertNotNil(sample.imageBuffer) }
             try await publisher?.send(sample)
+        }
+        await session.stop()
+    }
+}
+
+// A third source exercises the same app-facing contract without the camera SDK or hardware.
+@MainActor
+private final class TestProvider: CaptureProvider {
+    let descriptor = CaptureDescriptor(id: "fixture", name: "Test camera", icon: "camera",
+                                       backendDeviceType: "test_camera", order: 15, supportsPhoto: true,
+                                       qualities: [.low])
+    let status = CaptureStatus()
+    var denied = false
+    var requests = 0
+    var session: TestSession?
+    var callbacks = 0
+
+    func handle(_ url: URL) async -> Bool {
+        guard url.host == "test" else { return false }
+        callbacks += 1
+        return true
+    }
+
+    func requestAccess() async throws {
+        requests += 1
+        if denied { throw CaptureError("Permission denied") }
+    }
+
+    func openSession(config: CaptureConfig, output: Frames.Continuation,
+                     event: @escaping CaptureEventHandler) throws -> any CaptureSession {
+        XCTAssertEqual(config.quality, .low)
+        XCTAssertFalse(config.direct)
+        let session = TestSession(output: output, event: event)
+        self.session = session
+        return session
+    }
+}
+
+@MainActor
+private final class TestSession: CaptureSession {
+    let output: Frames.Continuation
+    let event: CaptureEventHandler
+    var stops = 0
+
+    init(output: Frames.Continuation, event: @escaping CaptureEventHandler) {
+        self.output = output
+        self.event = event
+    }
+
+    func takePhoto() { event(.photo(UIImage())) }
+    func stop() async {
+        stops += 1
+        output.finish()
+    }
+}
+
+extension EgoFlowTests {
+    @MainActor
+    func testLinkedProvidersAndRegistry() async throws {
+        let extra = TestProvider()
+        let registry = try CaptureRegistry([extra] + linkedProviders().reversed())
+        let ids = registry.providers.map { $0.descriptor.id }
+        XCTAssertEqual(ids.filter { ["meta", "phone", "fixture"].contains($0) }, ["meta", "fixture", "phone"])
+        XCTAssertThrowsError(try CaptureRegistry([extra, TestProvider()]))
+        XCTAssertThrowsError(try CaptureRegistry([]))
+        let meta = try XCTUnwrap(registry["meta"]).descriptor
+        let phone = try XCTUnwrap(registry["phone"]).descriptor
+        XCTAssertEqual(meta.backendDeviceType, "meta_glasses_ios")
+        XCTAssertEqual(phone.backendDeviceType, "iphone_camera_ios")
+        XCTAssertNotNil(meta.setupLabel)
+        XCTAssertNil(phone.setupLabel)
+        XCTAssertTrue(Encoding.passthrough.isSupported(by: meta, live: true))
+        XCTAssertFalse(Encoding.passthrough.isSupported(by: meta, live: false))
+        XCTAssertFalse(Encoding.passthrough.isSupported(by: phone, live: true))
+        XCTAssertThrowsError(try phone.configuration(quality: .medium, direct: true))
+        XCTAssertThrowsError(try extra.descriptor.configuration(quality: .high, direct: false))
+        await registry.handle(try XCTUnwrap(URL(string: "egoflow://test")))
+        XCTAssertEqual(extra.callbacks, 1)
+    }
+
+    @MainActor
+    func testBlockedSourcesNeverRegisterStreams() async throws {
+        let camera = TestProvider()
+        let recorder = Recorder()
+        let api = try client()
+        Stub.reply = { _, _ in
+            XCTFail("The app contacted the backend before validating the camera")
+            return (400, [:])
+        }
+        camera.status.available = false
+        await recorder.record(api: api, repository: "r", provider: camera, live: false, secure: false,
+                              codec: .avc, quality: .low)
+        camera.status.available = true
+        await recorder.record(api: api, repository: "r", provider: camera, live: true, secure: false,
+                              codec: .passthrough, quality: .low)
+        XCTAssertEqual(camera.requests, 0)
+        camera.denied = true
+        await recorder.record(api: api, repository: "r", provider: camera, live: false, secure: false,
+                              codec: .avc, quality: .low)
+        XCTAssertEqual(camera.requests, 1)
+        XCTAssertEqual(recorder.status, "Permission denied")
+        XCTAssertEqual(recorder.phase, .idle)
+        XCTAssertNil(camera.session)
+    }
+
+    @MainActor
+    func testThirdProviderThroughRecorder() async throws {
+        let camera = TestProvider()
+        let recorder = Recorder()
+        try await checkRecording(.avc, device: "test_camera") { api in
+            let task = Task {
+                await recorder.record(api: api, repository: "r", provider: camera, live: false, secure: false,
+                                      codec: .avc, quality: .low)
+            }
+            defer { recorder.stop() }
+            for _ in 0..<100 where camera.session == nil {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let session = try XCTUnwrap(camera.session, recorder.status)
+            for i in 0..<75 {
+                if i == 30 {
+                    XCTAssertEqual(recorder.phase, .recording)
+                    session.event(.paused)
+                    XCTAssertEqual(recorder.phase, .paused)
+                    session.event(.resumed)
+                }
+                session.output.yield(try self.frame(i))
+                try await Task.sleep(for: .milliseconds(34))
+            }
+            XCTAssertEqual(recorder.phase, .recording)
+            recorder.takePhoto()
+            XCTAssertNotNil(recorder.image)
+            recorder.stop()
+            await task.value
+            XCTAssertEqual(camera.requests, 1)
+            XCTAssertEqual(session.stops, 1)
+            XCTAssertEqual(recorder.phase, .idle)
+            session.event(.notice("late callback"))
+            XCTAssertNil(recorder.notice)
         }
     }
 }

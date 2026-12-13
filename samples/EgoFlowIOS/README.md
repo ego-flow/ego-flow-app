@@ -35,9 +35,28 @@ PRODUCT_BUNDLE_IDENTIFIER = org.example.egoflow
 - HTTP는 분할 MP4를 순서대로 전송하고 누적 바이트와 시퀀스를 검증한다. RTMP는 연결을 닫기 전에 서버에 종료 의사를 보낸다. 네트워크 오류 후 자동 재개와 오프라인 보관은 지원하지 않는다.
 - 시뮬레이터 테스트는 실물 페어링, 네트워크 품질, 실제 서버의 권한 검사와 후처리, RTMPS 인증서를 검증하지 않는다.
 
+## 카메라 모듈 구조
+
+[Android PR #7](https://github.com/ego-flow/ego-flow-app/pull/7)의 기기별 모듈 구조를 iOS에 적용했다. [CaptureKit](CaptureKit/Package.swift)은 세 개의 Swift 모듈로 구성된다.
+
+| 모듈 | 담당 |
+| --- | --- |
+| [CaptureCore](CaptureKit/Sources/CaptureCore/CaptureProvider.swift) | `CaptureProvider`, `CaptureSession`, 기기 상태·지원 기능·이벤트와 등록 목록 |
+| [MetaCapture](CaptureKit/Sources/MetaCapture/Provider.swift) | Meta AI 등록과 URL 콜백, 안경 권한, DAT 세션, 원본·HEVC 프레임과 사진 |
+| [PhoneCapture](CaptureKit/Sources/PhoneCapture/Provider.swift) | iPhone 카메라 권한, AVFoundation 세션, 프레임 캡처와 사진 |
+
+앱은 기기별 `CaptureProvider`를 계속 유지하고, 녹화할 때마다 새 `CaptureSession`을 연다. 기기 이름, 서버로 보낼 `deviceType`, 등록 필요 여부, 화질과 사진·Direct HEVC 지원 여부는 `CaptureDescriptor`에서 읽는다. 녹화와 송출에는 공통 `CMSampleBuffer`를 사용한다. Direct HEVC는 해당 기능이 있는 기기로 라이브를 켰을 때만 선택할 수 있다.
+
+### 새 카메라 추가
+
+1. `CaptureKit/Sources/ExampleCapture/Provider.swift`에 인자 없는 공개 생성자를 가진 `public final class Provider: CaptureProvider`를 구현한다. 모듈 이름은 `Capture`로 끝나야 한다.
+2. `CaptureKit/Package.swift`의 `providers`에 `.target(name: "ExampleCapture", dependencies: ["CaptureCore"])`를 넣고 필요한 SDK 의존성은 해당 타깃에만 추가한다. 새 SDK가 요구하는 권한과 URL 스킴은 앱에 별도로 설정한다.
+3. 고유 ID와 서버 기기 유형을 지정한다. 프레임은 전달받은 `output`에 넣고 종료나 오류 시 스트림을 닫는다. `stop()`을 여러 번 호출해도 안전하게 구현한다.
+4. 빌드 시 [Discover capture providers](CaptureKit/generate-providers.sh) 단계가 모듈 폴더를 찾아 `DerivedSources/LinkedProviders.swift`를 생성한다. `CaptureRegistry`가 ID 중복을 검사하고 표시 순서대로 정렬한다. 앱 화면, `Recorder`, HTTP·RTMP 코드는 수정할 필요가 없다.
+
 ## 자동 테스트
 
-⌘U는 가상 HTTP 응답, 토큰 갱신, 잘못된 청크 응답, H.264와 H.265 녹화물의 길이와 디코딩, Meta MockDeviceKit의 Ray-Ban Meta 원본 및 HEVC 프레임을 검사한다. 모의 기기 모듈은 테스트 타깃에만 연결된다.
+⌘U는 가상 HTTP 응답, 토큰 갱신, 잘못된 청크 응답, H.264와 H.265 녹화물의 길이와 디코딩, Meta MockDeviceKit의 Ray-Ban Meta 원본 및 HEVC 프레임을 검사한다. 모의 기기 모듈은 테스트 타깃에만 연결된다. 추가로 등록 순서와 ID 중복, 권한 거부 시 서버 요청 차단, 테스트용 카메라의 녹화·일시 정지·사진 이벤트와 종료 후 콜백 처리를 확인한다.
 
 선택 테스트 `testLocalRTMP`는 시뮬레이터와 같은 Mac에서 로컬 수신기를 실행한 뒤 사용한다. Xcode의 스킴 환경 변수 `EGOFLOW_RTMP_TEST`에 `1`(H.264), `hevc`(H.265), `direct`(모의 안경 HEVC) 중 하나를 설정하고 해당 테스트를 실행한다. 매번 수신기를 다시 시작한다. 테스트는 로컬용 가짜 티켓을 사용한다.
 

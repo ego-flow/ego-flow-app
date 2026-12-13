@@ -1,2 +1,4 @@
 Local.xcconfig
 capture.flv
+CaptureKit/.build/
+CaptureKit/.swiftpm/

@@ -1,9 +1,10 @@
 import AVFoundation
 import SwiftUI
+import CaptureCore
 
 @main
 struct EgoFlowApp: App {
-    @StateObject private var glasses = Glasses()
+    private let sources = Result { try CaptureRegistry(linkedProviders()) }
     @StateObject private var recorder = Recorder()
     @Environment(\.scenePhase) private var scene
     @State private var address = UserDefaults.standard.string(forKey: "server") ?? ""
@@ -16,17 +17,25 @@ struct EgoFlowApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let api {
-                    Studio(api: api, glasses: glasses, recorder: recorder) {
-                        self.api = nil
-                        recorder.status = ""
+                switch sources {
+                case .failure(let error):
+                    ContentUnavailableView("Camera setup failed", systemImage: "camera",
+                                           description: Text(error.localizedDescription))
+                case .success(let registry):
+                    if let api {
+                        Studio(api: api, registry: registry, recorder: recorder) {
+                            self.api = nil
+                            recorder.status = ""
+                        }
+                    } else {
+                        login
                     }
-                } else {
-                    login
                 }
             }
             .tint(.flow)
-            .onOpenURL { url in Task { await glasses.handle(url) } }
+            .onOpenURL { url in
+                if case .success(let registry) = sources { Task { await registry.handle(url) } }
+            }
             .onChange(of: scene) { _, phase in
                 if phase == .background { recorder.backgrounded() }
             }
@@ -78,7 +87,7 @@ struct EgoFlowApp: App {
                     }.frame(maxWidth: .infinity).padding(.vertical, 7)
                 }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
                     .disabled(busy || user.isEmpty || password.isEmpty || address.isEmpty)
-                Text("Use your EgoFlow account. You can connect your Meta glasses after signing in.")
+                Text("Use your EgoFlow account. Choose a camera after signing in.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(26).padding(.top, 60).frame(maxWidth: 500)
         }.frame(maxWidth: .infinity)
@@ -103,12 +112,12 @@ private extension View {
 
 struct Studio: View {
     let api: API
-    @ObservedObject var glasses: Glasses
+    let registry: CaptureRegistry
     @ObservedObject var recorder: Recorder
     let logout: () -> Void
     @State private var repos: [Repository] = []
     @State private var selected = ""
-    @State private var phone = false
+    @State private var sourceID: String?
     @State private var live = false
     @State private var secure = false
     @State private var quality = Quality.medium
@@ -117,33 +126,61 @@ struct Studio: View {
     @State private var confirmDisconnect = false
     @State private var repoError = ""
 
+    private var provider: any CaptureProvider {
+        sourceID.flatMap { registry[$0] } ?? registry.primary
+    }
+
+    private var camera: CaptureDescriptor { provider.descriptor }
+
     private var canStart: Bool {
-        !loading && !selected.isEmpty && (phone || (glasses.available && glasses.registered))
+        !loading && !selected.isEmpty && provider.status.canStart && codec.isSupported(by: camera, live: live)
+    }
+
+    private var effectiveQuality: Quality {
+        camera.qualities.contains(quality) ? quality : (camera.qualities.first ?? .medium)
+    }
+
+    private var sourcePicker: some View {
+        let selection = Binding(get: { camera.id }, set: { id in
+            guard let next = registry[id] else { return }
+            if !codec.isSupported(by: next.descriptor, live: live) { codec = .avc }
+            sourceID = id
+        })
+        let status = provider.status
+        let picker = Picker("Camera", selection: selection) {
+            ForEach(registry.providers, id: \.descriptor.id) { source in
+                Label(source.descriptor.name, systemImage: source.descriptor.icon).tag(source.descriptor.id)
+            }
+        }
+        return Section {
+            if registry.providers.count <= 2 { picker.pickerStyle(.segmented) }
+            else { picker.pickerStyle(.menu) }
+            switch status.setup {
+            case .unavailable: Text("Camera unavailable").foregroundStyle(.secondary)
+            case .needsSetup:
+                if let label = camera.setupLabel {
+                    Button(label) { [provider] in Task { await provider.setConnected(true) } }
+                }
+            case .connecting: ProgressView("Connecting…")
+            case .ready:
+                if camera.setupLabel != nil || !status.available {
+                    Label(status.available ? "\(camera.name) connected" : "Waiting for \(camera.name)",
+                          systemImage: status.available ? "checkmark.circle.fill" : "clock")
+                        .foregroundStyle(status.available ? Color.green : Color.secondary)
+                }
+                if camera.setupLabel != nil {
+                    Button("Disconnect", role: .destructive) { confirmDisconnect = true }
+                }
+            }
+            if let notice = status.notice { Text(notice).foregroundStyle(.red).font(.callout) }
+        } header: { Text("Source") }
     }
 
     var body: some View {
         NavigationStack {
             if recorder.phase == .idle {
                 Form {
-                    Section {
-                        Picker("Camera", selection: $phone) {
-                            Label("Glasses", systemImage: "eyeglasses").tag(false)
-                            Label("iPhone", systemImage: "iphone").tag(true)
-                        }.pickerStyle(.segmented)
-                        if !phone {
-                            if glasses.registered {
-                                Label(glasses.available ? "Glasses connected" : "Waiting for glasses",
-                                      systemImage: glasses.available ? "checkmark.circle.fill" : "clock")
-                                    .foregroundStyle(glasses.available ? Color.green : Color.secondary)
-                                Button("Disconnect", role: .destructive) { confirmDisconnect = true }
-                            } else {
-                                Button("Connect my glasses") { Task { await glasses.toggleRegistration() } }
-                            }
-                            if let problem = glasses.problem {
-                                Text(problem).foregroundStyle(.red).font(.callout)
-                            }
-                        }
-                    } header: { Text("Source") }
+                    sourcePicker
                     Section {
                         if repos.isEmpty {
                             Text(loading ? "Loading…" : "Create or join a writable repository in the dashboard, then refresh.")
@@ -167,11 +204,13 @@ struct Studio: View {
                                       systemImage: "exclamationmark.triangle").font(.footnote)
                             }
                         }
-                        Picker("Video quality", selection: $quality) {
-                            ForEach(Quality.allCases, id: \.self) { Text($0.rawValue) }
+                        if camera.qualities.count > 1 {
+                            Picker("Video quality", selection: Binding(get: { effectiveQuality }, set: { quality = $0 })) {
+                                ForEach(camera.qualities, id: \.self) { Text($0.rawValue) }
+                            }
                         }
                         Picker("Video codec", selection: $codec) {
-                            ForEach(Encoding.allCases.filter { $0 != .passthrough || (live && !phone) },
+                            ForEach(Encoding.allCases.filter { $0.isSupported(by: camera, live: live) },
                                     id: \.self) { Text($0.rawValue) }
                         }
                     } header: { Text("Video") } footer: {
@@ -188,8 +227,8 @@ struct Studio: View {
                 .safeAreaInset(edge: .bottom) {
                     Button {
                         Task {
-                            await recorder.record(api: api, repository: selected, glasses: phone ? nil : glasses,
-                                                  live: live, secure: secure, codec: codec, quality: quality)
+                            await recorder.record(api: api, repository: selected, provider: provider,
+                                                  live: live, secure: secure, codec: codec, quality: effectiveQuality)
                         }
                     } label: {
                         Label(live ? "Start live stream" : "Start recording", systemImage: "record.circle")
@@ -201,11 +240,8 @@ struct Studio: View {
                 .onChange(of: live) { _, value in
                     if !value && codec == .passthrough { codec = .avc }
                 }
-                .onChange(of: phone) { _, value in
-                    if value && codec == .passthrough { codec = .avc }
-                }
-                .confirmationDialog("Disconnect EgoFlow from Meta AI?", isPresented: $confirmDisconnect) {
-                    Button("Disconnect", role: .destructive) { Task { await glasses.toggleRegistration() } }
+                .confirmationDialog("Disconnect \(camera.name)?", isPresented: $confirmDisconnect) {
+                    Button("Disconnect", role: .destructive) { [provider] in Task { await provider.setConnected(false) } }
                 }
             } else {
                 capture
@@ -238,10 +274,13 @@ struct Studio: View {
                 if recorder.started == nil || recorder.phase == .finishing { ProgressView().tint(.white) }
                 Spacer()
                 Text(recorder.stats).font(.caption.monospacedDigit())
+                if let notice = recorder.notice { Text(notice).font(.callout) }
                 HStack(spacing: 30) {
-                    Button { phone ? recorder.snapshot() : glasses.takePhoto() } label: {
-                        Image(systemName: "camera.fill").font(.title2)
-                    }.disabled(recorder.started == nil).accessibilityLabel("Take photo")
+                    if camera.supportsPhoto {
+                        Button { recorder.takePhoto() } label: {
+                            Image(systemName: "camera.fill").font(.title2)
+                        }.disabled(recorder.started == nil).accessibilityLabel("Take photo")
+                    }
                     Button { recorder.stop() } label: {
                         Label("Stop", systemImage: "stop.fill").font(.headline).padding()
                             .background(.red, in: Capsule())

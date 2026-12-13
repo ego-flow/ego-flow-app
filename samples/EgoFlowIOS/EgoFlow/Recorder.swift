@@ -1,5 +1,12 @@
 import AVFoundation
 import SwiftUI
+import CaptureCore
+
+extension Encoding {
+    func isSupported(by device: CaptureDescriptor, live: Bool) -> Bool {
+        self != .passthrough || (live && device.directHEVC)
+    }
+}
 
 enum Phase: String {
     case idle = "Ready", preparing = "Preparing", connecting = "Connecting"
@@ -14,8 +21,9 @@ final class Recorder: ObservableObject {
     @Published var image: UIImage?
     @Published var stats = ""
     let preview = AVSampleBufferDisplayLayer()
-    private let phone = PhoneCapture()
-    private var current: CMSampleBuffer?
+    @Published private(set) var notice: String?
+    private var session: (any CaptureSession)?
+    private var runID: UUID?
     private var end: Frames.Continuation?
     private var watchdog: Task<Void, Never>?
     private var background = UIBackgroundTaskIdentifier.invalid
@@ -29,7 +37,7 @@ final class Recorder: ObservableObject {
     }
 
     func backgrounded() {
-        // A permission prompt can temporarily send the user to Meta AI.
+        // A provider may open another app for a permission prompt.
         guard phase != .idle, phase != .preparing, background == .invalid else { return }
         background = UIApplication.shared.beginBackgroundTask(withName: "Finish EgoFlow recording") { [weak self] in
             Task { @MainActor in self?.endBackground() }
@@ -43,16 +51,19 @@ final class Recorder: ObservableObject {
         background = .invalid
     }
 
-    func snapshot() {
-        if let buffer = current?.imageBuffer {
-            let frame = CIImage(cvPixelBuffer: buffer)
-            if let cg = CIContext().createCGImage(frame, from: frame.extent) {
-                image = UIImage(cgImage: cg)
-            }
+    func takePhoto() { session?.takePhoto() }
+
+    private func receive(_ event: CaptureEvent, run: UUID) {
+        guard runID == run, !stopRequested else { return }
+        switch event {
+        case .paused: phase = .paused
+        case .resumed: break // Wait for the next delivered frame before changing the indicator.
+        case .photo(let photo): image = photo
+        case .notice(let message): notice = message
         }
     }
 
-    func record(api: API, repository: String, glasses: Glasses?, live: Bool, secure: Bool,
+    func record(api: API, repository: String, provider: any CaptureProvider, live: Bool, secure: Bool,
                 codec: Encoding, quality: Quality) async {
         guard phase == .idle else { return }
         stopRequested = false
@@ -60,23 +71,30 @@ final class Recorder: ObservableObject {
         status = ""
         stats = ""
         started = nil
+        image = nil
+        notice = nil
+        let run = UUID()
+        runID = run
         var transport: Transport?
         var problem: Error?
         let (frames, output) = Frames.makeStream(bufferingPolicy: .bufferingNewest(6))
         end = output
         let fail: (Error) -> Void = { output.finish(throwing: $0) }
         do {
-            if let glasses {
-                try await glasses.requestAccess()
-            } else if !(await AVCaptureDevice.requestAccess(for: .video)) {
-                throw FlowError("Enable camera access for EgoFlow in Settings.")
+            let descriptor = provider.descriptor
+            guard provider.status.canStart, codec.isSupported(by: descriptor, live: live) else {
+                throw FlowError("The selected camera or video mode is unavailable.")
             }
+            let config = try descriptor.configuration(quality: quality, direct: codec == .passthrough)
+            try await provider.requestAccess()
             guard !stopRequested, UIApplication.shared.applicationState != .background else {
                 throw CancellationError()
             }
+            guard provider.status.canStart else { throw FlowError("The camera is no longer available.") }
             phase = .connecting
-            let device = glasses == nil ? "iphone_camera_ios" : "meta_glasses_ios"
-            let (id, grant) = try await api.register(repository: repository, device: device, live: live)
+            let (id, grant) = try await api.register(repository: repository,
+                                                     device: descriptor.backendDeviceType, live: live)
+            guard !stopRequested else { throw CancellationError() }
             if live {
                 let publisher = LivePublisher(api: api, id: id, codec: codec)
                 try await publisher.open(grant: grant, secure: secure, failure: fail)
@@ -86,15 +104,8 @@ final class Recorder: ObservableObject {
                 transport = HTTPRecorder(api: api, id: id, codec: codec, failure: fail)
             }
             guard !stopRequested, let transport else { throw CancellationError() }
-            if let glasses {
-                glasses.photo = { [weak self] in self?.image = $0 }
-                glasses.paused = { [weak self] paused in
-                    guard let self, !self.stopRequested else { return }
-                    if paused { self.phase = .paused }
-                }
-                try glasses.start(quality: quality, direct: codec == .passthrough, output: output)
-            } else {
-                phone.start(quality: quality, output: output)
+            session = try provider.openSession(config: config, output: output) { [weak self] event in
+                self?.receive(event, run: run)
             }
             UIApplication.shared.isIdleTimerDisabled = true
             watchdog = Task {
@@ -114,7 +125,6 @@ final class Recorder: ObservableObject {
                 if !stopRequested && (phase == .paused || phase == .connecting) {
                     phase = live ? .live : .recording
                 }
-                current = sample
                 let renderer = preview.sampleBufferRenderer
                 if renderer.status == .failed { renderer.flush() }
                 if renderer.isReadyForMoreMediaData { renderer.enqueue(sample) }
@@ -135,9 +145,9 @@ final class Recorder: ObservableObject {
         watchdog?.cancel()
         output.finish()
         end = nil
-        glasses?.stop()
-        phone.stop()
-        current = nil
+        runID = nil
+        await session?.stop()
+        session = nil
         await preview.sampleBufferRenderer.flush(removingDisplayedImage: true)
         do { try await transport?.finish() }
         catch { problem = problem ?? error }

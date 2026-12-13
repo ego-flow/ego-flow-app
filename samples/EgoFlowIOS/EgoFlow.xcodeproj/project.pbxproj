@@ -9,18 +9,17 @@
 /* Begin PBXBuildFile section */
 		29F2BAAB5608CA3550933FB6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD9F0620BE40CA4B91795BCB /* Assets.xcassets */; };
 		31CB501EB1602729BF18EFE7 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A96EBE098F1B3E5B8C6AD98E /* Foundation.framework */; };
-		36F4D5B0AE6B604172A83078 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = 60D37BCD38509F05E5CBA5F3 /* MWDATCore */; };
 		3B103CCF944F22F8DC8E3E25 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A96EBE098F1B3E5B8C6AD98E /* Foundation.framework */; };
-		53293F2A297B596B2ADB5DC3 /* Capture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C9AEF1480AA40C6659F220 /* Capture.swift */; };
 		6BAEDDB89AECC2467B7ACD50 /* HaishinKit in Frameworks */ = {isa = PBXBuildFile; productRef = CDFFC132EF7C20B2EA45E6C9 /* HaishinKit */; };
 		858800275C69EE66C2D56ED8 /* EgoFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FB72AAE65A0E3EAED8039C /* EgoFlowTests.swift */; };
-		8B05EACB7A8937F694E01F94 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = CF557854BB816114DAC01DB1 /* MWDATCamera */; };
 		95272E555B6810E5E64B05BA /* RTMPHaishinKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0EFD2CC08E10D84010E78245 /* RTMPHaishinKit */; };
 		9CA32012AAC8B41889F8BFD2 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F935B2A1956CF321EEDC4D /* Recorder.swift */; };
 		AE0E00AB50DAC75091049525 /* MWDATMockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 7A5A0E191D91307D48083EEB /* MWDATMockDevice */; };
+		B19D3AA507017B0666D39139 /* LinkedProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A284C050A9A83DE38F1B99 /* LinkedProviders.swift */; };
 		DA9B72654F69640A6B41214B /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F469EBE030EBFEED6FB9C39 /* Transport.swift */; };
 		DB40F142A77F3FCE31624305 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7516095BB81748536A09C30A /* API.swift */; };
 		F8554655AF25AC3F0DC55461 /* EgoFlowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114528A423BE1BEF2D406CE9 /* EgoFlowApp.swift */; };
+		FD6E701093A4CF6FB4163333 /* CaptureKit in Frameworks */ = {isa = PBXBuildFile; productRef = 42F9491F514AEE9144879C02 /* CaptureKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,8 +41,8 @@
 		6F469EBE030EBFEED6FB9C39 /* Transport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Transport.swift; sourceTree = "<group>"; };
 		7516095BB81748536A09C30A /* API.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
 		77FB72AAE65A0E3EAED8039C /* EgoFlowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EgoFlowTests.swift; sourceTree = "<group>"; };
-		83C9AEF1480AA40C6659F220 /* Capture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
 		8D6789D46F425C85FF9C5E72 /* Config.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		93A284C050A9A83DE38F1B99 /* LinkedProviders.swift */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = sourcecode.swift; path = LinkedProviders.swift; sourceTree = DERIVED_FILE_DIR; };
 		A96EBE098F1B3E5B8C6AD98E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		AD9F0620BE40CA4B91795BCB /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -63,10 +62,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				3B103CCF944F22F8DC8E3E25 /* Foundation.framework in Frameworks */,
-				36F4D5B0AE6B604172A83078 /* MWDATCore in Frameworks */,
-				8B05EACB7A8937F694E01F94 /* MWDATCamera in Frameworks */,
 				6BAEDDB89AECC2467B7ACD50 /* HaishinKit in Frameworks */,
 				95272E555B6810E5E64B05BA /* RTMPHaishinKit in Frameworks */,
+				FD6E701093A4CF6FB4163333 /* CaptureKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -81,6 +79,7 @@
 				8D6789D46F425C85FF9C5E72 /* Config.xcconfig */,
 				71B5D9DFE537A65A16F27F58 /* EgoFlow */,
 				9CD7A6F2B71024643461D6E9 /* Tests */,
+				93A284C050A9A83DE38F1B99 /* LinkedProviders.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -96,7 +95,6 @@
 			isa = PBXGroup;
 			children = (
 				7516095BB81748536A09C30A /* API.swift */,
-				83C9AEF1480AA40C6659F220 /* Capture.swift */,
 				114528A423BE1BEF2D406CE9 /* EgoFlowApp.swift */,
 				15A45D8F405639EC6911BA2C /* Info.plist */,
 				03F935B2A1956CF321EEDC4D /* Recorder.swift */,
@@ -140,6 +138,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A6772500F9AE3740CFDB1444 /* Build configuration list for PBXNativeTarget "EgoFlow" */;
 			buildPhases = (
+				B8C5FF7777BE420A19F48386 /* Discover capture providers */,
 				003F054723968A85443E0698 /* Sources */,
 				7596DD28884AC17244B0EDCB /* Frameworks */,
 				163F3C66C2D9A3D2AF2434BB /* Resources */,
@@ -150,10 +149,9 @@
 			);
 			name = EgoFlow;
 			packageProductDependencies = (
-				60D37BCD38509F05E5CBA5F3 /* MWDATCore */,
-				CF557854BB816114DAC01DB1 /* MWDATCamera */,
 				CDFFC132EF7C20B2EA45E6C9 /* HaishinKit */,
 				0EFD2CC08E10D84010E78245 /* RTMPHaishinKit */,
+				42F9491F514AEE9144879C02 /* CaptureKit */,
 			);
 			productName = EgoFlow;
 			productReference = 0D1518A816DE35309C3FF019 /* EgoFlow.app */;
@@ -202,6 +200,7 @@
 			packageReferences = (
 				C8556B2FEF544B26745D936C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
 				FDE7F105180B08D788306A5A /* XCRemoteSwiftPackageReference "HaishinKit.swift" */,
+				3D87A8B6035576E0F9D4AEEF /* XCLocalSwiftPackageReference "CaptureKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B5E1D54913D0F2EE4200BEAC /* Products */;
@@ -232,16 +231,40 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		B8C5FF7777BE420A19F48386 /* Discover capture providers */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/CaptureKit/generate-providers.sh",
+				"$(SRCROOT)/CaptureKit/Sources",
+			);
+			name = "Discover capture providers";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/LinkedProviders.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_0\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		003F054723968A85443E0698 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				DB40F142A77F3FCE31624305 /* API.swift in Sources */,
-				53293F2A297B596B2ADB5DC3 /* Capture.swift in Sources */,
 				F8554655AF25AC3F0DC55461 /* EgoFlowApp.swift in Sources */,
 				9CA32012AAC8B41889F8BFD2 /* Recorder.swift in Sources */,
 				DA9B72654F69640A6B41214B /* Transport.swift in Sources */,
+				B19D3AA507017B0666D39139 /* LinkedProviders.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -488,6 +511,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		3D87A8B6035576E0F9D4AEEF /* XCLocalSwiftPackageReference "CaptureKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = CaptureKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		C8556B2FEF544B26745D936C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -513,10 +543,9 @@
 			package = FDE7F105180B08D788306A5A /* XCRemoteSwiftPackageReference "HaishinKit.swift" */;
 			productName = RTMPHaishinKit;
 		};
-		60D37BCD38509F05E5CBA5F3 /* MWDATCore */ = {
+		42F9491F514AEE9144879C02 /* CaptureKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C8556B2FEF544B26745D936C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
-			productName = MWDATCore;
+			productName = CaptureKit;
 		};
 		7A5A0E191D91307D48083EEB /* MWDATMockDevice */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -527,11 +556,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FDE7F105180B08D788306A5A /* XCRemoteSwiftPackageReference "HaishinKit.swift" */;
 			productName = HaishinKit;
-		};
-		CF557854BB816114DAC01DB1 /* MWDATCamera */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C8556B2FEF544B26745D936C /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
-			productName = MWDATCamera;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
