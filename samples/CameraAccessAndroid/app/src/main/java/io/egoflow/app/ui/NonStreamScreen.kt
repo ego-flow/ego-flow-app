@@ -9,6 +9,7 @@
 
 package io.egoflow.app.ui
 
+import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -64,24 +65,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Unplug
-import com.meta.wearable.dat.core.types.Permission
-import com.meta.wearable.dat.core.types.PermissionStatus
-import com.meta.wearable.dat.core.types.RegistrationState
 import io.egoflow.app.R
+import io.egoflow.app.capture.CaptureProviderUiState
+import io.egoflow.app.core.capture.api.ProviderSetupState
 import io.egoflow.app.ui.theme.LocalEgoFlowColors
 import io.egoflow.app.wearables.WearablesViewModel
 import kotlinx.coroutines.launch
 
 // Amber pair for the "update required" banner -- fixed so it stays legible in either theme,
 // mirroring the reference CameraAccess sample.
-private val UpdateRequiredBackground = Color(0xFFFFF4D6)
-private val UpdateRequiredForeground = Color(0xFF8A4B00)
+private val AttentionBackground = Color(0xFFFFF4D6)
+private val AttentionForeground = Color(0xFF8A4B00)
 
+/**
+ * The Record tab before a stream starts. Renders every capture provider from data: a start (or
+ * setup) button each, a connection card and Disconnect action for each paired device, and the
+ * providers' attention banners. No provider is named here.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NonStreamScreen(
     viewModel: WearablesViewModel,
-    onRequestWearablesPermission: suspend (Permission) -> PermissionStatus,
     repository: RecordRepositorySummary?,
     onOpenRepositories: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,11 +93,21 @@ fun NonStreamScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val gettingStartedSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    var showDisconnectDialog by remember { mutableStateOf(false) }
-    val isDisconnectEnabled = uiState.registrationState == RegistrationState.REGISTERED
-    val isUpdateRequired = uiState.isFirmwareUpdateRequired || uiState.isDatAppUpdateRequired
+    var disconnectTarget by remember { mutableStateOf<CaptureProviderUiState?>(null) }
     val activity = LocalActivity.current
     val context = LocalContext.current
+    val providers = uiState.providers
+    val pairedDevices = providers.filter { it.isPairedDevice }
+    val setupHint = providers
+        .filter { it.needsSetup }
+        .mapNotNull { it.descriptor.setup?.hint }
+        .joinToString("\n")
+        .ifEmpty { null }
+
+    fun withActivity(action: (Activity) -> Unit) {
+        activity?.let(action)
+            ?: Toast.makeText(context, "Activity not available", Toast.LENGTH_SHORT).show()
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -101,62 +115,89 @@ fun NonStreamScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp)
-                .padding(bottom = 132.dp),
+                .padding(bottom = if (setupHint != null) 148.dp else 132.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(modifier = Modifier.size(32.dp))
-            GlassesConnectionStatus(isReady = uiState.hasActiveDevice)
+            if (pairedDevices.isNotEmpty()) {
+                Spacer(modifier = Modifier.size(32.dp))
+            }
+            pairedDevices.forEach { provider ->
+                DeviceConnectionStatus(
+                    deviceName = provider.descriptor.displayName,
+                    isReady = provider.activeDevice != null,
+                )
+            }
             RecordSettingsPanel(
                 repository = repository,
                 streamingActive = uiState.isStreaming,
                 onOpenRepositories = onOpenRepositories,
+                captureProviders = providers.map { it.descriptor },
             )
-            if (isUpdateRequired) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    UpdateRequiredBanner(
-                        showFirmware = uiState.isFirmwareUpdateRequired,
-                        showDatApp = uiState.isDatAppUpdateRequired,
-                    )
-                    if (uiState.isFirmwareUpdateRequired) {
-                        PillButton(
-                            label = stringResource(R.string.update_firmware_button_title),
-                            onClick = {
-                                activity?.let { viewModel.openFirmwareUpdate(it) }
-                                    ?: Toast.makeText(context, "Activity not available", Toast.LENGTH_SHORT).show()
-                            },
-                        )
-                    }
-                    if (uiState.isDatAppUpdateRequired) {
-                        PillButton(
-                            label = stringResource(R.string.update_dat_app_button_title),
-                            onClick = {
-                                activity?.let { viewModel.openDATGlassesAppUpdate(it) }
-                                    ?: Toast.makeText(context, "Activity not available", Toast.LENGTH_SHORT).show()
-                            },
-                        )
+            providers.forEach { provider ->
+                provider.attention.forEach { attention ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AttentionBanner(title = attention.title, message = attention.message)
+                        attention.actions.forEach { action ->
+                            PillButton(
+                                label = action.label,
+                                onClick = {
+                                    withActivity {
+                                        viewModel.resolveAttention(provider.id, action.key, it)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
 
-        DisconnectButton(
-            onClick = { showDisconnectDialog = true },
-            enabled = isDisconnectEnabled,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 16.dp),
-        )
+        if (pairedDevices.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 16.dp, end = 16.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                pairedDevices.forEach { provider ->
+                    DisconnectButton(
+                        label = if (pairedDevices.size == 1) {
+                            stringResource(R.string.unregister_button_title)
+                        } else {
+                            "${stringResource(R.string.unregister_button_title)} ${provider.descriptor.displayName}"
+                        },
+                        onClick = { disconnectTarget = provider },
+                        enabled = provider.setupState == ProviderSetupState.READY,
+                    )
+                }
+            }
+        }
 
         RecordStartActions(
-            startGlassesEnabled = uiState.hasActiveDevice && !isUpdateRequired,
-            onStartGlasses = { viewModel.navigateToStreaming(onRequestWearablesPermission) },
-            onStartPhone = { viewModel.navigateToPhoneMode() },
+            actions = providers.map { provider ->
+                val setup = provider.descriptor.setup
+                if (provider.needsSetup && setup != null) {
+                    RecordStartAction(
+                        label = setup.actionLabel,
+                        enabled = true,
+                        onClick = { withActivity { viewModel.startSetup(provider.id, it) } },
+                    )
+                } else {
+                    RecordStartAction(
+                        label = provider.descriptor.startActionLabel,
+                        enabled = provider.canStart,
+                        onClick = { withActivity { viewModel.startCapture(provider.id, it) } },
+                    )
+                }
+            },
             modifier = Modifier.align(Alignment.BottomCenter),
+            message = setupHint,
         )
 
         if (uiState.isGettingStartedSheetVisible) {
@@ -175,24 +216,24 @@ fun NonStreamScreen(
             }
         }
 
-        if (showDisconnectDialog) {
+        disconnectTarget?.let { provider ->
+            val deviceName = provider.descriptor.displayName
             AlertDialog(
-                onDismissRequest = { showDisconnectDialog = false },
-                title = { Text("Disconnect glasses?") },
+                onDismissRequest = { disconnectTarget = null },
+                title = { Text("Disconnect $deviceName?") },
                 text = {
-                    Text("This unregisters the glasses from the app. You'll need to reconnect before you can stream again.")
+                    Text("This unregisters $deviceName from the app. You'll need to reconnect before you can stream again.")
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        activity?.let { viewModel.startUnregistration(it) }
-                            ?: Toast.makeText(context, "Activity not available", Toast.LENGTH_SHORT).show()
-                        showDisconnectDialog = false
+                        withActivity { viewModel.startTeardown(provider.id, it) }
+                        disconnectTarget = null
                     }) {
                         Text(stringResource(R.string.unregister_button_title), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDisconnectDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = { disconnectTarget = null }) { Text("Cancel") }
                 },
             )
         }
@@ -200,21 +241,16 @@ fun NonStreamScreen(
 }
 
 @Composable
-private fun UpdateRequiredBanner(
-    showFirmware: Boolean,
-    showDatApp: Boolean,
+private fun AttentionBanner(
+    title: String,
+    message: String,
     modifier: Modifier = Modifier,
 ) {
-    val message = when {
-        showFirmware && showDatApp -> stringResource(R.string.update_required_both_message)
-        showFirmware -> stringResource(R.string.update_required_firmware_message)
-        else -> stringResource(R.string.update_required_dat_app_message)
-    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(UpdateRequiredBackground)
+            .background(AttentionBackground)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
@@ -222,7 +258,7 @@ private fun UpdateRequiredBanner(
         Icon(
             imageVector = Lucide.CircleAlert,
             contentDescription = null,
-            tint = UpdateRequiredForeground,
+            tint = AttentionForeground,
             modifier = Modifier.size(24.dp),
         )
         Column(
@@ -230,35 +266,36 @@ private fun UpdateRequiredBanner(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = stringResource(R.string.update_required_title),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = UpdateRequiredForeground,
+                color = AttentionForeground,
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = UpdateRequiredForeground,
+                color = AttentionForeground,
             )
         }
     }
 }
 
 @Composable
-private fun GlassesConnectionStatus(
+private fun DeviceConnectionStatus(
+    deviceName: String,
     isReady: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val statusColors = LocalEgoFlowColors.current
     val dotColor = if (isReady) statusColors.statusGreen else statusColors.statusYellow
-    val title = if (isReady) "Glasses connected" else "Waiting for glasses"
+    val title = if (isReady) "$deviceName connected" else "Waiting for $deviceName"
     val detail = if (isReady) {
-        "Ready to start recording from your glasses."
+        "Ready to start recording from $deviceName."
     } else {
-        "Keep your glasses nearby and active before starting."
+        "Keep $deviceName nearby and active before starting."
     }
     val cardShape = RoundedCornerShape(16.dp)
-    val transition = rememberInfiniteTransition(label = "glasses-status")
+    val transition = rememberInfiniteTransition(label = "device-status")
     val pulse by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -317,6 +354,7 @@ private fun GlassesConnectionStatus(
 
 @Composable
 private fun DisconnectButton(
+    label: String,
     onClick: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -344,7 +382,7 @@ private fun DisconnectButton(
             modifier = Modifier.size(18.dp),
         )
         Text(
-            text = stringResource(R.string.unregister_button_title),
+            text = label,
             color = contentColor,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
         )

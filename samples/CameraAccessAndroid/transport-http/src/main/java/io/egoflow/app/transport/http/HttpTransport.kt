@@ -17,7 +17,7 @@
 package io.egoflow.app.transport.http
 
 import android.util.Log
-import com.meta.wearable.dat.camera.types.VideoFrame
+import io.egoflow.app.core.capture.api.CaptureFrame
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
 import io.egoflow.app.core.transport.api.TransportFailureReason
@@ -81,23 +81,23 @@ class HttpTransport(
         _state.value = TransportState.Streaming(sessionId, codec)
     }
 
-    override fun sendGlassesFrame(frame: VideoFrame) {
-        val source = frame.buffer.duplicate()
-        val bytes = ByteArray(source.remaining())
-        source.get(bytes)
-        recorder?.queueGlassesFrame(bytes, frame.width, frame.height, frame.presentationTimeUs)
-    }
-
-    override fun sendGlassesFrameCompressed(frame: VideoFrame) {
-        // HTTP re-encodes from raw YUV via the on-device encoder; pre-encoded HEVC
-        // pass-through has nowhere to go. The ViewModel forces compression off for
-        // HTTP; this guards the edge case.
-        logCompressedDropOnce()
-    }
-
-    override fun sendPhoneFrame(i420: ByteArray, width: Int, height: Int) {
-        // Copy: the recorder consumes the frame asynchronously on the codec thread.
-        recorder?.queuePhoneFrame(i420.copyOf(), width, height)
+    override fun sendFrame(frame: CaptureFrame) {
+        when (frame) {
+            // The frame owns its bytes and the producer never mutates them after hand-off,
+            // so the recorder can consume them asynchronously on the codec thread as-is.
+            is CaptureFrame.Raw -> {
+                val devicePtsUs = frame.devicePtsUs
+                if (devicePtsUs != null) {
+                    recorder?.queueGlassesFrame(frame.i420, frame.width, frame.height, devicePtsUs)
+                } else {
+                    recorder?.queuePhoneFrame(frame.i420, frame.width, frame.height)
+                }
+            }
+            // HTTP re-encodes from raw YUV via the on-device encoder; pre-encoded
+            // pass-through has nowhere to go. The ViewModel forces compression off for
+            // HTTP; this guards the edge case.
+            is CaptureFrame.Encoded -> logCompressedDropOnce()
+        }
     }
 
     override fun videoFramesSent(): Long = recorder?.videoFramesSent() ?: 0L

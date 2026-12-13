@@ -5,7 +5,6 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.util.Log
-import com.meta.wearable.dat.camera.types.VideoFrame
 import io.egoflow.app.core.encoder.VideoEncoder
 import io.egoflow.app.core.transport.api.VideoCodec
 import java.nio.ByteBuffer
@@ -25,7 +24,7 @@ private const val RTMP_TIMESTAMP_TICK_US = 1_000L
  *
  * Core flow:
  * 1. start(publishUrl, codec) → enqueue SendItem.Connect on the sender queue → T_sender performs the RTMP handshake
- * 2. sendGlassesFrame(VideoFrame) → YUV encode on T_codec → enqueue the encoded sample as a SendItem
+ * 2. sendGlassesFrame(I420, device PTS) → YUV encode on T_codec → enqueue the encoded sample as a SendItem
  *    → T_sender drains the queue and calls into the publisher
  * 3. sendPhoneFrame(I420) → feed the encoder directly (camera already delivers I420), then the same path
  * 4. stop() → encoder EOS → drain remaining samples through the queue, then enqueue SendItem.Close
@@ -248,41 +247,33 @@ class RtmpStreamer(
     // SendItem.VideoSample on the queue. A queue overflow preserves the queued GOP and suppresses
     // newly encoded dependent frames until the next keyframe can be queued.
     //
-    // PTS is derived from the glasses-side capture timestamp (videoFrame.presentationTimeUs), not
+    // PTS is derived from the glasses-side capture timestamp (CaptureFrame.Raw.devicePtsUs), not
     // from arrival time on T_codec. Burst arrivals over BT/Wi-Fi previously compressed PTS gaps and
     // showed up as >30fps on the receiver; sourcing PTS from the device clock preserves the actual
     // 30fps cadence regardless of transport jitter. Mirrors the reference PresentationQueue's use
-    // of videoFrame.presentationTimeUs as its base.
-    fun sendGlassesFrame(videoFrame: VideoFrame) {
+    // of the device presentation timestamp as its base.
+    // The byte array is owned by the caller's CaptureFrame and never mutated after hand-off,
+    // so it is queued to codecExecutor without a copy.
+    fun sendGlassesFrame(i420: ByteArray, width: Int, height: Int, sourcePtsUs: Long) {
         if (!isEnabled()) return
-        val sourceBuffer = videoFrame.buffer.duplicate()
-        val frameData = ByteArray(sourceBuffer.remaining())
-        sourceBuffer.get(frameData)
-        val sourcePtsUs = videoFrame.presentationTimeUs
         val expectedSessionId = sessionId.get()
         codecExecutor.execute {
             if (!isActiveSession(expectedSessionId)) return@execute
             try {
-                ensureStarted(videoFrame.width, videoFrame.height)
-                queueFrame(frameData, videoFrame.width, videoFrame.height, glassesFramePresentationTimeUs(sourcePtsUs))
+                ensureStarted(width, height)
+                queueFrame(i420, width, height, glassesFramePresentationTimeUs(sourcePtsUs))
             } catch (error: Exception) {
                 failActiveSession(expectedSessionId, "Failed to send glasses frame", "Glasses frame failed", error)
             }
         }
     }
 
-    fun sendCompressedGlassesFrame(videoFrame: VideoFrame) {
+    fun sendCompressedGlassesFrame(bytes: ByteArray, sourcePtsUs: Long, isCodecConfig: Boolean) {
         if (!isEnabled()) return
 
-        val sourceBuffer = videoFrame.buffer.duplicate()
-        val bytes = ByteArray(sourceBuffer.remaining())
-        sourceBuffer.get(bytes)
-
-        val sourcePtsUs = videoFrame.presentationTimeUs
-        // The current SDK surfaces HEVC codec config (VPS/SPS/PPS) as its own frame flagged
+        // The glasses SDK surfaces HEVC codec config (VPS/SPS/PPS) as its own frame flagged
         // isCodecConfig, separate from the payload slices. Such a frame carries only
         // parameter sets, so it becomes a VideoConfig and must NOT be enqueued as a sample.
-        val isCodecConfig = videoFrame.isCodecConfig
         val expectedSessionId = sessionId.get()
 
         codecExecutor.execute {
@@ -567,7 +558,7 @@ class RtmpStreamer(
         return nextPtsUs
     }
 
-    // Glasses video, where the source-side capture timestamp (videoFrame.presentationTimeUs) is the
+    // Glasses video, where the source-side capture timestamp (CaptureFrame.Raw.devicePtsUs) is the
     // ground truth for inter-frame cadence. The first frame anchors glassesPtsOriginUs; subsequent
     // frames preserve the device-side gaps exactly. Also seeds streamStartTimeNs to the wall-clock
     // moment of first arrival so audioPresentationTimeUs has a reference for AV alignment.

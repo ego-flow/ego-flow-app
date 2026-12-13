@@ -58,19 +58,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
-import com.meta.wearable.dat.camera.types.StreamState
-import com.meta.wearable.dat.core.session.DeviceSessionState
+import io.egoflow.app.core.capture.api.CaptureProviderId
+import io.egoflow.app.core.capture.api.CaptureState
+import io.egoflow.app.core.capture.api.CaptureStatus
 import io.egoflow.app.core.transport.api.TransportState
 import io.egoflow.app.settings.SettingsManager
 import io.egoflow.app.stream.FPS_HISTORY_SECONDS
 import io.egoflow.app.stream.StreamUiState
 import io.egoflow.app.stream.StreamViewModel
-import io.egoflow.app.stream.StreamingMode
 import io.egoflow.app.stream.rtmp.RtmpDiagnostics
 import io.egoflow.app.ui.theme.LocalEgoFlowColors
 import io.egoflow.app.wearables.WearablesViewModel
@@ -81,7 +80,7 @@ private val OverlayScrim = Color(0x8C000000) // rgba(0,0,0,0.55)
 @Composable
 fun StreamScreen(
     wearablesViewModel: WearablesViewModel,
-    isPhoneMode: Boolean = false,
+    providerId: CaptureProviderId,
     modifier: Modifier = Modifier,
     streamViewModel: StreamViewModel =
         viewModel(
@@ -94,7 +93,6 @@ fun StreamScreen(
 ) {
     val streamUiState by streamViewModel.uiState.collectAsStateWithLifecycle()
     val rtmpDiagnostics by RtmpDiagnostics.entries.collectAsStateWithLifecycle()
-    val lifecycleOwner = LocalLifecycleOwner.current
 
     // Lock the Activity to portrait while StreamScreen is composed.
     // Landscape mid-stream would force a config change (Activity
@@ -111,17 +109,13 @@ fun StreamScreen(
         }
     }
 
-    // Start stream or phone camera
-    LaunchedEffect(isPhoneMode) {
-        if (isPhoneMode) {
-            streamViewModel.startPhoneCamera(lifecycleOwner)
-        } else {
-            streamViewModel.startStream()
-        }
+    // Start capture from the chosen provider (idempotent across recompositions).
+    LaunchedEffect(providerId) {
+        streamViewModel.startCapture(providerId)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (streamUiState.streamState == StreamState.STARTING) {
+        if (streamUiState.captureState == CaptureState.Starting) {
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -130,9 +124,9 @@ fun StreamScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CircularProgressIndicator()
-                if (streamUiState.streamingMode != StreamingMode.PHONE) {
+                streamUiState.activeProvider?.let { provider ->
                     Text(
-                        text = "The glasses haven't started streaming yet. " +
+                        text = "${provider.displayName} hasn't started streaming yet. " +
                             "If this keeps spinning, stop and restart the stream.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
@@ -163,6 +157,7 @@ fun StreamScreen(
 
         // Bottom controls
         ControlsRow(
+            photoEnabled = streamUiState.activeProvider?.capabilities?.photo == true,
             onStopStream = {
                 // Arm the "stopping" overlay, then tear down. Navigation back to
                 // device selection is driven by WearablesViewModel.onStreamStopped
@@ -191,11 +186,10 @@ fun StreamScreen(
 }
 
 /** Compact card with three status rows:
- *   1. Device           -- glasses-side DeviceSession (RUNNING/PAUSED/...);
- *      hidden in phone-camera mode where it carries no meaning
- *   2. Stream (from Glasses/Phone) -- per-stream lifecycle of the source
- *      (glasses camera Stream over Wi-Fi, or the local phone camera);
- *      the label tracks streamingMode
+ *   1. Device           -- the provider's device-side link (for glasses, their
+ *      own session: RUNNING/PAUSED/...); hidden when the provider reports none,
+ *      as the phone camera does
+ *   2. Stream (from <provider>) -- capture lifecycle of the source
  *   3. Stream (to Server)    -- outbound RTMP transport (app -> server)
  *  Decoupling them surfaces failure modes where one link is healthy
  *  but another has failed, instead of conflating into a single
@@ -216,10 +210,10 @@ private fun StreamHealthCard(state: StreamUiState) {
     val elapsedSec = state.streamingStartedAtMs
         ?.let { ((nowMs - it) / 1000L).coerceAtLeast(0L) }
         ?: 0L
-    val isStreaming = state.streamState == StreamState.STREAMING &&
+    val isStreaming = state.captureState == CaptureState.Streaming &&
         state.streamingStartedAtMs != null
-    val deviceInfo = deviceSessionStatusInfo(state.deviceSessionState)
-    val streamInfo = streamSessionStatusInfo(state.streamState)
+    val deviceInfo = state.deviceStatus?.let { deviceStatusInfo(it) }
+    val streamInfo = captureStatusInfo(state.captureState)
     val transportInfo = transportStatusInfo(state.transportState)
     val codec = state.activeVideoCodec?.displayName
         ?: state.requestedVideoCodec?.displayName
@@ -235,14 +229,11 @@ private fun StreamHealthCard(state: StreamUiState) {
             .padding(PaddingValues(horizontal = 14.dp, vertical = 12.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val isPhoneMode = state.streamingMode == StreamingMode.PHONE
-        // The glasses DeviceSession is meaningless in phone-camera mode
-        // (its value is stale from the last wearable), so suppress the row.
-        if (deviceInfo != null && !isPhoneMode) {
+        if (deviceInfo != null) {
             StatusRow(label = "Device", value = deviceInfo.label, dotColor = deviceInfo.color)
         }
         StatusRow(
-            label = if (isPhoneMode) "Stream (from Phone)" else "Stream (from Glasses)",
+            label = "Stream (from ${state.activeProvider?.displayName ?: "Device"})",
             value = streamInfo.label,
             dotColor = streamInfo.color,
         )
@@ -348,36 +339,27 @@ private fun FpsSparkline(
 private data class StatusInfo(val label: String, val color: Color)
 
 @Composable
-private fun streamSessionStatusInfo(state: StreamState): StatusInfo {
+private fun captureStatusInfo(state: CaptureState?): StatusInfo {
     val colors = LocalEgoFlowColors.current
     val dimmed = MaterialTheme.colorScheme.outline
     return when (state) {
-        StreamState.STARTING -> StatusInfo("STARTING", colors.statusYellow)
-        StreamState.STARTED -> StatusInfo("STARTED", colors.statusYellow)
-        StreamState.PAUSED -> StatusInfo("PAUSED", colors.statusYellow)
-        StreamState.STREAMING -> StatusInfo("STREAMING", colors.statusGreen)
-        StreamState.STOPPING -> StatusInfo("STOPPING", colors.statusYellow)
-        StreamState.STOPPED -> StatusInfo("STOPPED", dimmed)
-        StreamState.CLOSED -> StatusInfo("CLOSED", dimmed)
+        CaptureState.Starting -> StatusInfo("STARTING", colors.statusYellow)
+        CaptureState.Streaming -> StatusInfo("STREAMING", colors.statusGreen)
+        CaptureState.Paused -> StatusInfo("PAUSED", colors.statusYellow)
+        is CaptureState.Ended, null -> StatusInfo("STOPPED", dimmed)
     }
 }
 
-// Device-level session on the glasses. Null => no active glasses
-// session (phone-camera mode, or before streaming starts); the caller
-// hides the row in that case rather than rendering an "n/a".
+// Device-side status worded by the provider; the tone picks the dot color.
 @Composable
-private fun deviceSessionStatusInfo(state: DeviceSessionState?): StatusInfo? {
-    if (state == null) return null
+private fun deviceStatusInfo(status: CaptureStatus): StatusInfo {
     val colors = LocalEgoFlowColors.current
-    val dimmed = MaterialTheme.colorScheme.outline
-    return when (state) {
-        DeviceSessionState.IDLE -> StatusInfo("IDLE", dimmed)
-        DeviceSessionState.STARTING -> StatusInfo("STARTING", colors.statusYellow)
-        DeviceSessionState.STARTED -> StatusInfo("RUNNING", colors.statusGreen)
-        DeviceSessionState.PAUSED -> StatusInfo("PAUSED", colors.statusYellow)
-        DeviceSessionState.STOPPING -> StatusInfo("STOPPING", colors.statusYellow)
-        DeviceSessionState.STOPPED -> StatusInfo("STOPPED", dimmed)
+    val color = when (status.tone) {
+        CaptureStatus.Tone.INACTIVE -> MaterialTheme.colorScheme.outline
+        CaptureStatus.Tone.PENDING -> colors.statusYellow
+        CaptureStatus.Tone.ACTIVE -> colors.statusGreen
     }
+    return StatusInfo(status.label, color)
 }
 
 @Composable

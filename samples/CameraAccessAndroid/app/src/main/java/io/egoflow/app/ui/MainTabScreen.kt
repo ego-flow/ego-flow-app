@@ -27,8 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.meta.wearable.dat.core.types.Permission
-import com.meta.wearable.dat.core.types.PermissionStatus
 import io.egoflow.app.egoflow.RegisteredRepository
 import io.egoflow.app.ui.repo.RepoLoadState
 import io.egoflow.app.ui.repo.RepoScreen
@@ -43,7 +41,6 @@ import io.egoflow.app.wearables.WearablesViewModel
 @Composable
 fun MainTabScreen(
     viewModel: WearablesViewModel,
-    onRequestWearablesPermission: suspend (Permission) -> PermissionStatus,
     onThemeChanged: (ThemePreference) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,12 +101,13 @@ fun MainTabScreen(
                     controller = repoController,
                     onGoLive = { viewModel.selectTab(MainTab.RECORD) },
                 )
-                MainTab.RECORD ->
+                MainTab.RECORD -> {
+                    val activeProviderId = uiState.activeProviderId
                     when {
-                        uiState.isStreaming ->
+                        uiState.isStreaming && activeProviderId != null ->
                             StreamScreen(
                                 wearablesViewModel = viewModel,
-                                isPhoneMode = uiState.isPhoneMode,
+                                providerId = activeProviderId,
                             )
                         // Streaming always publishes into a repository; with none,
                         // there is nothing to start, so guide the user instead of
@@ -120,19 +118,14 @@ fun MainTabScreen(
                                 onRefresh = { repoController.refresh() },
                                 onViewRepositories = { viewModel.selectTab(MainTab.REPO) },
                             )
-                        uiState.isRegistered ->
+                        else ->
                             NonStreamScreen(
                                 viewModel = viewModel,
-                                onRequestWearablesPermission = onRequestWearablesPermission,
                                 repository = activeRepository,
                                 onOpenRepositories = { viewModel.selectTab(MainTab.REPO) },
                             )
-                        else -> HomeScreen(
-                            viewModel = viewModel,
-                            repository = activeRepository,
-                            onOpenRepositories = { viewModel.selectTab(MainTab.REPO) },
-                        )
                     }
+                }
                 MainTab.SETTINGS ->
                     SettingsScreen(
                         onLogout = { viewModel.logout() },

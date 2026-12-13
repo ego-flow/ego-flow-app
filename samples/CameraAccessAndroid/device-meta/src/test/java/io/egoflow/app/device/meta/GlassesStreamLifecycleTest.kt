@@ -1,4 +1,4 @@
-package io.egoflow.app.stream
+package io.egoflow.app.device.meta
 
 import com.meta.wearable.dat.camera.types.StreamError
 import com.meta.wearable.dat.camera.types.StreamState

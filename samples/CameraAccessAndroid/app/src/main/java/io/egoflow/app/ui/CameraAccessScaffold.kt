@@ -7,18 +7,13 @@
  * Modified in this repository for EgoFlow; see THIRD_PARTY_NOTICES.md.
  */
 
-// CameraAccessScaffold - DAT Application Navigation Orchestrator
+// CameraAccessScaffold - application navigation
 //
-// This scaffold demonstrates a typical DAT application navigation pattern based on device
-// registration and streaming states from the DAT API.
-//
-// DAT State-Based Navigation:
-// - HomeScreen: When NOT registered (uiState.isRegistered = false) Shows initial registration UI
-//   calling Wearables.startRegistration()
-// - NonStreamScreen: When registered (uiState.isRegistered = true) but not streaming Shows device
-//   selection, permission checking, and pre-streaming setup
-// - StreamScreen: When actively streaming (uiState.isStreaming = true) Shows live video from
-//   the camera Stream.videoStream and photo capture UI
+// - LoginScreen: until the user signs in
+// - NonStreamScreen (Record tab): every capture provider's setup or start action, paired-device
+//   status, and provider attention banners
+// - StreamScreen (Record tab, uiState.isStreaming): the running capture session's health card
+//   and photo capture UI
 
 package io.egoflow.app.ui
 
@@ -51,8 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.meta.wearable.dat.core.types.Permission
-import com.meta.wearable.dat.core.types.PermissionStatus
 import io.egoflow.app.settings.AuthPrefs
 import io.egoflow.app.settings.SettingsManager
 import io.egoflow.app.ui.theme.EgoFlowTheme
@@ -68,7 +61,6 @@ private enum class SnackbarTone {
 @Composable
 fun CameraAccessScaffold(
     viewModel: WearablesViewModel,
-    onRequestWearablesPermission: suspend (Permission) -> PermissionStatus,
     modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,7 +122,6 @@ fun CameraAccessScaffold(
           else ->
               MainTabScreen(
                   viewModel = viewModel,
-                  onRequestWearablesPermission = onRequestWearablesPermission,
                   onThemeChanged = { themeMode = it },
               )
         }

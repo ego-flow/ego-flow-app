@@ -24,6 +24,8 @@ Portions of the above directories were modified in this repository for EgoFlow-s
 
 Original copyright and license headers from Meta have been retained in copied source files where applicable. Additional "modified in this repository" notices have been added to clarify that the files are adapted versions.
 
+Within `samples/CameraAccessAndroid`, Meta-derived source is not limited to the `app` module. The Meta glasses capture code adapted from the upstream sample's view models and activity lives in the `device-meta` module (`MetaCaptureProvider.kt`, `MetaCaptureSession.kt`, `MetaPhotos.kt`), and those files carry the same retained Meta header and "modified in this repository" notice.
+
 ## Applicable license / terms
 
 Based on the files currently present in this repository, the Meta-derived sample code appears to refer to the following upstream terms:

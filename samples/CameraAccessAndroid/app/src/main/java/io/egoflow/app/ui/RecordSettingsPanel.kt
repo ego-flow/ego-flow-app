@@ -47,7 +47,11 @@ import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wrench
-import com.meta.wearable.dat.camera.types.VideoQuality
+import io.egoflow.app.capture.hasSelectableVideoQuality
+import io.egoflow.app.capture.videoQualityDescription
+import io.egoflow.app.capture.videoQualityResolutionLabel
+import io.egoflow.app.core.capture.api.CaptureProviderDescriptor
+import io.egoflow.app.core.capture.api.CaptureQuality
 import io.egoflow.app.core.transport.api.TransportId
 import io.egoflow.app.settings.SettingsManager
 import io.egoflow.app.stream.rtmp.RtmpAudioSource
@@ -65,6 +69,7 @@ fun RecordSettingsPanel(
     repository: RecordRepositorySummary?,
     streamingActive: Boolean,
     onOpenRepositories: () -> Unit,
+    captureProviders: List<CaptureProviderDescriptor>,
     modifier: Modifier = Modifier,
 ) {
     var transportMode by remember { mutableStateOf(SettingsManager.recordTransportMode()) }
@@ -101,32 +106,30 @@ fun RecordSettingsPanel(
                 },
                 enabled = !streamingActive,
             )
-            RecordSettingsDivider()
-            SegmentedColumn(
-                label = "Video quality",
-                description = "Glasses only. The phone camera is fixed at 480x640.",
-                enabled = !streamingActive,
-            ) {
-                SegmentedControl(
-                    options = listOf(
-                        "Low" to VideoQuality.LOW,
-                        "Medium" to VideoQuality.MEDIUM,
-                        "High" to VideoQuality.HIGH,
-                    ),
-                    selected = videoQuality,
-                    onSelected = {
-                        videoQuality = it
-                        SettingsManager.videoQuality = it
-                    },
-                    subLabel = {
-                        when (it) {
-                            VideoQuality.LOW -> "360x640"
-                            VideoQuality.MEDIUM -> "504x896"
-                            VideoQuality.HIGH -> "720x1280"
-                        }
-                    },
+            // Offered only when some source supports it; the copy and resolutions come from
+            // the providers' capabilities.
+            if (hasSelectableVideoQuality(captureProviders)) {
+                RecordSettingsDivider()
+                SegmentedColumn(
+                    label = "Video quality",
+                    description = videoQualityDescription(captureProviders),
                     enabled = !streamingActive,
-                )
+                ) {
+                    SegmentedControl(
+                        options = listOf(
+                            "Low" to CaptureQuality.LOW,
+                            "Medium" to CaptureQuality.MEDIUM,
+                            "High" to CaptureQuality.HIGH,
+                        ),
+                        selected = videoQuality,
+                        onSelected = {
+                            videoQuality = it
+                            SettingsManager.videoQuality = it
+                        },
+                        subLabel = { videoQualityResolutionLabel(captureProviders, it) },
+                        enabled = !streamingActive,
+                    )
+                }
             }
         }
 
@@ -415,7 +418,7 @@ private fun SettingsToggleRow(
 @Composable
 private fun SegmentedColumn(
     label: String,
-    description: String,
+    description: String?,
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -434,11 +437,13 @@ private fun SegmentedColumn(
             ),
         )
         content()
-        Text(
-            text = description,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-        )
+        description?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+            )
+        }
     }
 }
 

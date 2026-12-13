@@ -33,9 +33,7 @@ dependencies {
   // `api` so consumers (the :app module today, :transport-* modules
   // tomorrow) see StateFlow / Flow without an extra declaration.
   api(libs.kotlinx.coroutines.core)
-  // Surface VideoFrame at the Transport boundary. Both RTMP and the
-  // future slab-append transport consume raw glasses frames; keeping
-  // the type here avoids each :transport-* module re-declaring its
-  // own wrapper.
-  api(libs.mwdat.camera)
+  // No capture-SDK dependency here: the Transport boundary speaks the
+  // vendor-neutral CaptureFrame (core.capture.api), and each capture
+  // module converts its SDK's frames at its own boundary.
 }

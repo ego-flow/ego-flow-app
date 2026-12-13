@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meta_display_name" description="Short name of the Meta glasses capture source">Meta glasses</string>
+    <string name="meta_start_action" description="Button that starts a stream from the glasses">Start streaming</string>
+    <string name="meta_setup_action" description="Button that starts registering the app with Meta AI">Connect my glasses</string>
+    <string name="meta_setup_hint" description="Shown next to the connect button">You\'ll continue in the Meta AI app to connect your glasses.</string>
+
+    <!-- Device update required -->
+    <string name="meta_update_required_title" description="Update required banner title">Update required</string>
+    <string name="meta_update_required_firmware_message" description="Firmware update required message">Your glasses firmware needs an update before you can start streaming.</string>
+    <string name="meta_update_required_glasses_app_message" description="Glasses app update required message">The app on your glasses needs an update before you can start streaming.</string>
+    <string name="meta_update_required_both_message" description="Both updates required message">Your glasses firmware and app need updates before you can start streaming.</string>
+    <string name="meta_update_firmware_action" description="Update firmware button">Update firmware</string>
+    <string name="meta_update_glasses_app_action" description="Update glasses app button">Update app on glasses</string>
+
+    <!-- Permission -->
+    <string name="meta_permission_check_failed" description="Checking the glasses camera permission failed">Permission check error: %1$s</string>
+    <string name="meta_permission_denied" description="The glasses camera permission was denied">Permission denied</string>
+
+    <!-- Friendly stream/session error messages -->
+    <string name="meta_error_thermal" description="Glasses overheating error">Your glasses are too hot. Let them cool down before streaming again.</string>
+    <string name="meta_error_battery_low" description="Battery low error">Your glasses battery is low. Charge them before streaming.</string>
+    <string name="meta_error_battery_critical" description="Battery critical error">Your glasses battery is too low to keep streaming. Charge them and try again.</string>
+    <string name="meta_error_peak_power_limit" description="Peak power limit warning">Your glasses reached a power limit. Wait a moment before streaming.</string>
+    <string name="meta_error_peak_power" description="Peak power error">Your glasses hit a power limit and stopped streaming. Try again in a moment.</string>
+    <string name="meta_error_device_disconnected" description="Device disconnected error">Lost connection to your glasses. Reconnect and try again.</string>
+    <string name="meta_error_glasses_not_registered" description="The app is not registered with Meta AI">Register EgoFlow with Meta AI before starting a glasses stream.</string>
+    <string name="meta_error_egoflow_update" description="The SDK version is too old for the glasses">Update EgoFlow to connect to your glasses.</string>
+    <string name="meta_error_hinge_closed" description="Glasses are folded">Open your glasses and put them on to stream video.</string>
+    <string name="meta_error_stream_timeout" description="Stream timeout error">The stream timed out. Check your connection and try again.</string>
+    <string name="meta_error_glasses_stream_start_timeout" description="Glasses stream did not start after session setup">Your glasses did not start sending video. Put them on, make sure the camera is available, then try again.</string>
+    <string name="meta_error_glasses_stream_ended" description="Glasses ended the video stream">Your glasses ended the stream. Reconnect and try again.</string>
+</resources>

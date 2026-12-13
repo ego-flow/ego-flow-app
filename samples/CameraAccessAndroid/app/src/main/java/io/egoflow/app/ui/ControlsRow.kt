@@ -34,6 +34,7 @@ fun ControlsRow(
     onStopStream: () -> Unit,
     onCapturePhoto: () -> Unit,
     modifier: Modifier = Modifier,
+    photoEnabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
@@ -47,7 +48,10 @@ fun ControlsRow(
             onClick = onStopStream,
             modifier = Modifier.weight(1f),
         )
-        CaptureCircleButton(onClick = onCapturePhoto)
+        // Hidden for sources that cannot take a still.
+        if (photoEnabled) {
+            CaptureCircleButton(onClick = onCapturePhoto)
+        }
     }
 }
 

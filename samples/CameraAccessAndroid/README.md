@@ -37,18 +37,24 @@ live in that repo: `~/2026-1-urop/clone/apps/smartglasses/README.md`.
 
 ## Module layout
 
-Five Gradle modules built around a single transport seam:
+Seven Gradle modules built around two seams, one for capture sources and one for transports:
 
 | Module | Role |
 | --- | --- |
-| `:app` | Compose UI, `StreamViewModel`, foreground `StreamingService`, settings, DAT/phone source selection |
-| `:core` | `Transport` interface, `TransportFactory`, shared `VideoEncoder` (MediaCodec H.264/HEVC), YUV conversion |
+| `:app` | Compose UI, `StreamViewModel`, foreground `StreamingService`, settings, capture provider discovery |
+| `:core` | `CaptureProvider`/`CaptureSession`/`CaptureFrame` and `Transport` interfaces, `TransportFactory`, shared `VideoEncoder` (MediaCodec H.264/HEVC), YUV conversion |
+| `:device-meta` | Meta glasses capture provider: DAT registration, device session and stream lifecycle, update prompts, photos |
+| `:device-phone` | Phone back-camera capture provider (CameraX) |
 | `:transport-rtmp` | RTMP/RTMPS publish + `EgoFlowBackendClient`, auth/repo prefs |
 | `:transport-whip` | Dormant experimental WHIP (WebRTC-HTTP Ingestion) implementation via libwebrtc; not selectable in `v0.0.1` |
 | `:transport-http` | chunked fragmented-MP4 upload ingest |
 
-`:app` depends only on the `:core` `Transport` interface; each transport implementation is sealed
-in its own module. See [`docs/03. project_architecture.md`](../../docs/03.%20project_architecture.md).
+`:app` depends only on the `:core` interfaces; each capture provider and each transport
+implementation is sealed in its own module. Capture providers register a
+`CaptureProviderFactory` under `META-INF/services` and the app discovers them with `ServiceLoader`,
+so the Meta SDK never appears on the app's compile classpath. Adding another pair of glasses is a
+new `:device-*` module plus two build lines; see
+[`docs/03. project_architecture.md`](../../docs/03.%20project_architecture.md) §3.3.
 
 ## Features
 
@@ -176,7 +182,10 @@ JVM unit tests (JUnit4 + OkHttp MockWebServer) cover the app and transport modul
 
 Coverage: `:transport-rtmp` (`EgoFlowAuthClient`, `EgoFlowBackendClient` HTTP-stream handling, RTMP
 diagnostics/publisher/packetizer/queue/failures), `:transport-whip` (`WhipClientTest`), and
-`:transport-http` (`FragmentedMp4MuxerTest`). The `:app` tests cover DAT pauses and terminal stream states.
+`:transport-http` (`FragmentedMp4MuxerTest`). `:device-meta` covers DAT pauses, terminal stream
+states, frame conversion and error mapping; `:device-phone` covers the phone frame contract; `:app`
+checks provider discovery (including a test-only provider registered through test resources) and
+provider-driven UI state.
 
 ## Troubleshooting
 

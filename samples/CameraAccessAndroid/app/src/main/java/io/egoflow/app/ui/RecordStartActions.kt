@@ -13,13 +13,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** One button in the bottom start bar: a provider's start or setup action. */
+data class RecordStartAction(
+    val label: String,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+/** Bottom start bar. The first action gets the primary style, the rest are outlined. */
 @Composable
 fun RecordStartActions(
-    startGlassesEnabled: Boolean,
-    onStartGlasses: () -> Unit,
-    onStartPhone: () -> Unit,
+    actions: List<RecordStartAction>,
     modifier: Modifier = Modifier,
-    startGlassesLabel: String = "Start streaming",
     message: String? = null,
 ) {
     Column(
@@ -38,15 +43,13 @@ fun RecordStartActions(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        PillButton(
-            label = startGlassesLabel,
-            onClick = onStartGlasses,
-            enabled = startGlassesEnabled,
-        )
-        PillButton(
-            label = "Start on Phone",
-            onClick = onStartPhone,
-            style = PillButtonStyle.Outlined,
-        )
+        actions.forEachIndexed { index, action ->
+            PillButton(
+                label = action.label,
+                onClick = action.onClick,
+                enabled = action.enabled,
+                style = if (index == 0) PillButtonStyle.Primary else PillButtonStyle.Outlined,
+            )
+        }
     }
 }

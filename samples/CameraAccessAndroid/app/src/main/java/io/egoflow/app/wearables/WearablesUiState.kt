@@ -7,29 +7,25 @@
  * Modified in this repository for EgoFlow; see THIRD_PARTY_NOTICES.md.
  */
 
-// WearablesUiState - DAT API State Management
-//
-// This data class aggregates DAT API state for the UI layer
+// WearablesUiState - capture provider and navigation state for the UI layer
 
 package io.egoflow.app.wearables
 
-import com.meta.wearable.dat.core.types.DeviceIdentifier
-import com.meta.wearable.dat.core.types.RegistrationState
+import io.egoflow.app.capture.CaptureProviderUiState
+import io.egoflow.app.core.capture.api.CaptureProviderId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 data class WearablesUiState(
-    val registrationState: RegistrationState = RegistrationState.UNAVAILABLE,
-    val devices: ImmutableList<DeviceIdentifier> = persistentListOf(),
+    // Every discovered capture provider, in display order.
+    val providers: ImmutableList<CaptureProviderUiState> = persistentListOf(),
+    // The provider of the stream being started or running; null when not streaming.
+    val activeProviderId: CaptureProviderId? = null,
     val recentError: String? = null,
     val recentSuccess: String? = null,
     val isStreaming: Boolean = false,
     val isGettingStartedSheetVisible: Boolean = false,
-    val isFirmwareUpdateRequired: Boolean = false,
-    val isDatAppUpdateRequired: Boolean = false,
-    val hasActiveDevice: Boolean = false,
     val canRegister: Boolean = false,
-    val isPhoneMode: Boolean = false,
     val isSettingsVisible: Boolean = false,
     val isLoggedIn: Boolean = false,
     val isLoginLoading: Boolean = false,
@@ -40,11 +36,7 @@ data class WearablesUiState(
     // work completes (and a minimum visible time has elapsed). See
     // StreamTransitionOverlay.
     val streamTransition: StreamTransition = StreamTransition.NONE,
-) {
-  val isRegistered: Boolean =
-      registrationState == RegistrationState.REGISTERED ||
-          registrationState == RegistrationState.UNREGISTERING
-}
+)
 
 enum class MainTab {
   REPO,
@@ -53,7 +45,7 @@ enum class MainTab {
 }
 
 // Phase of the full-screen stream transition overlay.
-//  STARTING -- shown from "Start streaming"/"Start on Phone" until the active
+//  STARTING -- shown from a provider's start button until the active
 //              transport session reaches Streaming (or the start fails).
 //  STOPPING -- shown from "Stop" until stopSession() has safely torn down.
 //  NONE     -- no overlay.
