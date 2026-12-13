@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: app-ci-${{ github.workflow }}-${{ github.ref }}
@@ -37,8 +36,6 @@ jobs:
 
       - name: Run supported Android checks
         working-directory: samples/CameraAccessAndroid
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
   supply-chain:

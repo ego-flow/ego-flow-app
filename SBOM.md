@@ -4,7 +4,7 @@ The canonical machine-readable app SBOM is [`sbom.cdx.json`](sbom.cdx.json), gen
 
 ## Generate
 
-Requirements are the same as the supported Android release build: JDK 17, the checked-in Gradle wrapper, Android SDK configuration, GitHub Packages access for the Meta Wearables dependencies, and the Meta app credentials described in the root README.
+Use JDK 17, the checked-in Gradle wrapper and the Android SDK. Gradle resolves the DAT artifacts from Maven Central without a GitHub token.
 
 ```bash
 ./tools/generate-sbom.sh
@@ -33,9 +33,16 @@ cd ../..
 - Meta Wearables Device Access Toolkit artifacts, including `mwdat-core` and `mwdat-camera`;
 - package versions, package URLs, available license metadata, external references, and the dependency graph reported by Gradle and upstream package metadata.
 
-## Signed APK native-binary reconciliation
+## Native libraries in the 0.0.2 build
 
-The package SBOM is supplemented by [`docs/android-native-binary-inventory.csv`](docs/android-native-binary-inventory.csv). The inventory was generated from the signed v0.0.1 release APK with [`tools/generate-android-binary-inventory.sh`](tools/generate-android-binary-inventory.sh) and records the APK entry, binary SHA-256, exact Maven coordinate, matching AAR entry, and AAR SHA-256.
+Run [the inventory generator](tools/generate-android-binary-inventory.sh) after building the
+release APK. It writes `docs/android-native-binary-inventory-v0.0.2.csv`. DAT 1.1.1 ships
+native libraries in `mwdat-core` only. The generator checks 116 entries across four ABIs.
+To check a debug build separately, pass both the APK path and a temporary CSV path.
+
+## Signed APK native-binary reconciliation for v0.0.1
+
+The package SBOM is supplemented by [`docs/android-native-binary-inventory.csv`](docs/android-native-binary-inventory.csv). The inventory was generated from the signed v0.0.1 release APK with [`tools/generate-android-binary-inventory.sh`](https://github.com/ego-flow/ego-flow-app/blob/v0.0.1/tools/generate-android-binary-inventory.sh) and records the APK entry, binary SHA-256, exact Maven coordinate, matching AAR entry, and AAR SHA-256.
 
 - The reconciled release APK SHA-256 is `4f48f8f07d0b77210ed48b150e04c66864d653885b3a12cd184c9e16d75a850b`.
 - 308 of 308 APK `.so` entries matched an AAR entry by both ABI-relative path and SHA-256.

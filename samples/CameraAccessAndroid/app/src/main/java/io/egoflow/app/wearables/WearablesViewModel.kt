@@ -106,6 +106,13 @@ class WearablesViewModel(application: Application) : AndroidViewModel(applicatio
         }
       }
     }
+    // DAT can reject registration without opening Meta AI (for example, UNAUTHORIZED).
+    viewModelScope.launch {
+      Wearables.registrationErrorStream.collect { error ->
+        setRecentError(error.getLocalizedDescription(getApplication()))
+      }
+    }
+
     // This automatically updates when devices are discovered, connected, or disconnected
     viewModelScope.launch {
       Wearables.devices.collect { value ->

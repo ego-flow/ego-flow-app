@@ -1,10 +1,10 @@
 {
   "bomFormat" : "CycloneDX",
   "specVersion" : "1.6",
-  "serialNumber" : "urn:uuid:19406902-f344-4876-8c85-bf922dc4f1a8",
+  "serialNumber" : "urn:uuid:2633a3b0-1ec4-45a5-bdf6-9c8409f00c31",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-08-21T01:03:19Z",
+    "timestamp" : "2026-12-12T05:35:50Z",
     "tools" : {
       "components" : [
         {
@@ -17,11 +17,11 @@
     },
     "component" : {
       "type" : "application",
-      "bom-ref" : "pkg:maven/io.egoflow/ego-flow-app@0.0.1?project_path=%3Aapp",
+      "bom-ref" : "pkg:maven/io.egoflow/ego-flow-app@0.0.2?project_path=%3Aapp",
       "group" : "io.egoflow",
       "name" : "ego-flow-app",
-      "version" : "0.0.1",
-      "purl" : "pkg:maven/io.egoflow/ego-flow-app@0.0.1?project_path=%3Aapp",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/ego-flow-app@0.0.2?project_path=%3Aapp",
       "modified" : false,
       "externalReferences" : [
         {
@@ -7132,59 +7132,64 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+      "bom-ref" : "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
       "publisher" : "Meta Platforms, Inc.",
       "group" : "com.meta.wearable",
       "name" : "mwdat-camera",
-      "version" : "0.8.0",
+      "version" : "1.1.1",
+      "description" : "The Meta Wearables Device Access Toolkit enables developers to use Meta's AI glasses to build hands-free wearable experiences in mobile applications.",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "693fbcebaa4bd810a740d577e5d7b4e8"
+          "content" : "d2a835b5fe4502ecb413637ad6da3cf4"
         },
         {
           "alg" : "SHA-1",
-          "content" : "4dd2f9db56d4aae2bff2b6233e5ade6580b296b1"
+          "content" : "e3e8f2ac7effad9d319614cf30a739c7b9892231"
         },
         {
           "alg" : "SHA-256",
-          "content" : "e8b00fd7d1e412f7ff281c832b6e5773d4715baa879955bd783f0ad94656a67f"
+          "content" : "1799b1eec0e4bffd404774f3db694b1137b30fa0a090d7d332b60c60199d19aa"
         },
         {
           "alg" : "SHA-512",
-          "content" : "a5c9b76f80fd27a9e9fff0c5e1a68a6a91e49d0d2d6096610eeb59671bbc27edbbfde7d8dd98fe577311f0f4e35cb3df65ed6b7232a253efb1de58714f586d0a"
+          "content" : "127cd52fb2676a2b17ef9ade4ba5f657fc1d2eb56e9a7f502d34cb42625d3c49df000960de2e9691607b6f1e49bf57ffd17c34ac99b27d6d7f276d42cae923bb"
         },
         {
           "alg" : "SHA-384",
-          "content" : "8d9b2e294048d18ae6ef1692675e3edccd57bafbc9d0839badbf3e98659b2496f10a23a7a9655f48066d078ff0988e9b"
+          "content" : "61be10a7112eaef98fbefd0c36f78be698825330d5445d59995f420ac111d1b5e6423bb1c89da12066e6231dab25b232"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "0ad3d65842f9613126361780265b7669b2f1a563fedd3f4feb14482fb837608e8758000314ed4617e1cc5c69c62d631c"
+          "content" : "8ce8e90fc439f80fa6e94da49b58b798d04752538bdd3159d3dd279007d8d2e757d02fe72d089d282973baaa0100c413"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "958159ea4c38fd69eb7c5a4d4d2c8e89731ced91f20611fdc5f7786ed769743b"
+          "content" : "7a3210972694f7333ae7f5375dd7ce9f51b4c17b39dc46059e7211030483dfb5"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "88d29330977b475aa32122c006659d36953c03772e562d2bb885ba9ebf92e65f2928fede0fd48d1014fdb77a333a2e51383245d2b274139b3711f95d902042ec"
+          "content" : "22b8022a5f13a060e6cfd1525887ac0668879189be656632f9133fc1671e3f0b71ecf1c3810304c1d5782dcf8514167b7f0917f0c1a2f205fadac2709d2bd604"
         }
       ],
       "licenses" : [
         {
           "license" : {
             "name" : "Meta Wearables Device Access Toolkit",
-            "url" : "https://github.com/facebook/meta-wearables-dat-android/blob/main/LICENSE"
+            "url" : "https://github.com/meta/meta-wearables-dat-android/blob/main/LICENSE"
           }
         }
       ],
-      "purl" : "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+      "purl" : "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
       "modified" : false,
       "externalReferences" : [
         {
           "type" : "website",
           "url" : "https://www.meta.com"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/meta/meta-wearables-dat-android"
         }
       ],
       "properties" : [
@@ -7196,59 +7201,64 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/com.meta.wearable/mwdat-core@0.8.0?type=aar",
+      "bom-ref" : "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
       "publisher" : "Meta Platforms, Inc.",
       "group" : "com.meta.wearable",
       "name" : "mwdat-core",
-      "version" : "0.8.0",
+      "version" : "1.1.1",
+      "description" : "The Meta Wearables Device Access Toolkit enables developers to use Meta's AI glasses to build hands-free wearable experiences in mobile applications.",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "9c2895c2ef0ffa19ee2ca0bda4c585a0"
+          "content" : "9529beb10d7d03c82ff6c72b58ea9954"
         },
         {
           "alg" : "SHA-1",
-          "content" : "04f1c9a7864f2e3d0d6053131ae2565f7f824a59"
+          "content" : "3f3134a47373910bb365ff2f0cfcf4af427d7147"
         },
         {
           "alg" : "SHA-256",
-          "content" : "f7ea3aedefbda4884c515ea5ad071a7adda0b05f991a2fffcfe548c333506f63"
+          "content" : "35f3934a019cf4aaf9c5551f14cc8275e3a47c223233f0ffacfa233a7d049e80"
         },
         {
           "alg" : "SHA-512",
-          "content" : "d923ac8b54398906c6b19b483e27556a3883b531bf2a6609b0dc9344c2d5fffae4ce6b51260d520a2ab7e81d3f417539a8f6d4ae0fc82676e9dc825dc7d8a6c7"
+          "content" : "56d3f4b830dd7c55c0de4ec691bb1b0bc4e2777642fc3639ee0bf16235c6226e680f90a6b4fdabfd1ba904e19a68b7a09a86ae2f0b96752780282eeffe473d42"
         },
         {
           "alg" : "SHA-384",
-          "content" : "0b74ead31f427acee97ee729b486522bdefaccf6837c01505252314352eda05de52823640d74c51f7ef26030b7c44954"
+          "content" : "9c985b9ee7096cb99d824fbc292d75507a5f0c47092bebf7c935269fa9ddb2acca6ad2848526248104d7d7d51e03fda2"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "291771a204c1305c3a6c1c6025902b5e94c016b86c18735b18f531e3f220a54f0b01a46ac67c9a8a75158ba9940db8e7"
+          "content" : "877881deb93f8bec7e9e6759e53994f5815751772349078c93f5b4ddb3a14c657279616cd3e578bb5b782e82fcca7fe7"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "fea1cab7a6ca458b5e5da829e9414aec9e785f661e1d3ababd7b3d6dd580088d"
+          "content" : "b173f8adfbd614f4b89f3011d1809986fcfc646477ff53246c1172b8903e7b7e"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "1d8247363b2cb25c061877d4b35d0dc449f9e6442191f78fe9a98fe2089600fafc768e1b6b3c86efd36c0c7af162eb02dedca40fccaedbce14088211e65737a0"
+          "content" : "261f95912878dc9ee24ccdb38a8c7347f2c38b4ff692da5ea279fb5bce64e5ef13e5b0b396fefd7c0718a565e01840c416aeec270a905d824b1a3792550c85c7"
         }
       ],
       "licenses" : [
         {
           "license" : {
             "name" : "Meta Wearables Device Access Toolkit",
-            "url" : "https://github.com/facebook/meta-wearables-dat-android/blob/main/LICENSE"
+            "url" : "https://github.com/meta/meta-wearables-dat-android/blob/main/LICENSE"
           }
         }
       ],
-      "purl" : "pkg:maven/com.meta.wearable/mwdat-core@0.8.0?type=aar",
+      "purl" : "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
       "modified" : false,
       "externalReferences" : [
         {
           "type" : "website",
           "url" : "https://www.meta.com"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/meta/meta-wearables-dat-android"
         }
       ],
       "properties" : [
@@ -7444,11 +7454,11 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
+      "bom-ref" : "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
       "group" : "io.egoflow",
       "name" : "core",
-      "version" : "0.0.1",
-      "purl" : "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
       "modified" : false,
       "properties" : [
         {
@@ -7459,11 +7469,11 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/io.egoflow/transport-http@0.0.1?project_path=%3Atransport-http",
+      "bom-ref" : "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
       "group" : "io.egoflow",
       "name" : "transport-http",
-      "version" : "0.0.1",
-      "purl" : "pkg:maven/io.egoflow/transport-http@0.0.1?project_path=%3Atransport-http",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
       "modified" : false,
       "properties" : [
         {
@@ -7474,11 +7484,11 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
+      "bom-ref" : "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
       "group" : "io.egoflow",
       "name" : "transport-rtmp",
-      "version" : "0.0.1",
-      "purl" : "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
       "modified" : false,
       "properties" : [
         {
@@ -7489,11 +7499,11 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/io.egoflow/transport-whip@0.0.1?project_path=%3Atransport-whip",
+      "bom-ref" : "pkg:maven/io.egoflow/transport-whip@0.0.2?project_path=%3Atransport-whip",
       "group" : "io.egoflow",
       "name" : "transport-whip",
-      "version" : "0.0.1",
-      "purl" : "pkg:maven/io.egoflow/transport-whip@0.0.1?project_path=%3Atransport-whip",
+      "version" : "0.0.2",
+      "purl" : "pkg:maven/io.egoflow/transport-whip@0.0.2?project_path=%3Atransport-whip",
       "modified" : false,
       "properties" : [
         {
@@ -9413,26 +9423,27 @@
       "dependsOn" : [ ]
     },
     {
-      "ref" : "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+      "ref" : "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
       "dependsOn" : [
-        "pkg:maven/com.meta.wearable/mwdat-core@0.8.0?type=aar"
+        "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar"
       ]
     },
     {
-      "ref" : "pkg:maven/com.meta.wearable/mwdat-core@0.8.0?type=aar",
+      "ref" : "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
       "dependsOn" : [
-        "pkg:maven/com.facebook.soloader/soloader@0.12.1?type=aar",
         "pkg:maven/androidx.core/core@1.16.0?type=aar",
-        "pkg:maven/com.facebook.yoga/proguard-annotations@1.19.0?type=jar",
         "pkg:maven/androidx.exifinterface/exifinterface@1.4.2?type=aar",
-        "pkg:maven/com.facebook.fresco/fbcore@3.6.0?type=aar",
-        "pkg:maven/androidx.activity/activity@1.10.1?type=aar",
+        "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-android@1.11.0?type=jar",
         "pkg:maven/com.google.crypto.tink/tink-android@1.20.0?type=jar",
         "pkg:maven/androidx.security/security-crypto@1.1.0?type=aar",
-        "pkg:maven/androidx.lifecycle/lifecycle-service@2.9.4?type=aar",
-        "pkg:maven/com.facebook.fbjni/fbjni@0.7.0?type=aar",
         "pkg:maven/com.google.protobuf/protobuf-javalite@3.25.5?type=jar",
-        "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom"
+        "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
+        "pkg:maven/com.facebook.soloader/soloader@0.12.1?type=aar",
+        "pkg:maven/com.facebook.yoga/proguard-annotations@1.19.0?type=jar",
+        "pkg:maven/com.facebook.fresco/fbcore@3.6.0?type=aar",
+        "pkg:maven/androidx.activity/activity@1.10.1?type=aar",
+        "pkg:maven/androidx.lifecycle/lifecycle-service@2.9.4?type=aar",
+        "pkg:maven/com.facebook.fbjni/fbjni@0.7.0?type=aar"
       ]
     },
     {
@@ -9463,36 +9474,36 @@
       ]
     },
     {
-      "ref" : "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
+      "ref" : "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
       "dependsOn" : [
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.11.0?type=pom",
-        "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/io.egoflow/ego-flow-app@0.0.1?project_path=%3Aapp",
+      "ref" : "pkg:maven/io.egoflow/ego-flow-app@0.0.2?project_path=%3Aapp",
       "dependsOn" : [
         "pkg:maven/androidx.activity/activity-compose@1.10.1?type=aar",
         "pkg:maven/androidx.camera/camera-view@1.4.1?type=aar",
         "pkg:maven/androidx.exifinterface/exifinterface@1.4.2?type=aar",
-        "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
+        "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-collections-immutable@0.3.7?type=pom",
         "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4?type=aar",
-        "pkg:maven/io.egoflow/transport-whip@0.0.1?project_path=%3Atransport-whip",
-        "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
+        "pkg:maven/io.egoflow/transport-whip@0.0.2?project_path=%3Atransport-whip",
         "pkg:maven/androidx.fragment/fragment@1.8.9?type=aar",
         "pkg:maven/androidx.compose/compose-bom@2024.04.01?type=pom",
-        "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
         "pkg:maven/androidx.compose.material3/material3@1.2.1?type=pom",
         "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar",
+        "pkg:maven/com.meta.wearable/mwdat-core@1.1.1?type=aar",
         "pkg:maven/androidx.datastore/datastore-preferences@1.2.1?type=pom",
         "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-compose@2.9.4?type=pom",
+        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
         "pkg:maven/androidx.camera/camera-camera2@1.4.1?type=aar",
-        "pkg:maven/com.meta.wearable/mwdat-core@0.8.0?type=aar",
-        "pkg:maven/io.egoflow/transport-http@0.0.1?project_path=%3Atransport-http",
+        "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
         "pkg:maven/androidx.camera/camera-lifecycle@1.4.1?type=aar",
         "pkg:maven/com.composables/icons-lucide@1.1.0?type=pom",
         "pkg:maven/androidx.camera/camera-core@1.4.1?type=aar",
@@ -9500,32 +9511,33 @@
       ]
     },
     {
-      "ref" : "pkg:maven/io.egoflow/transport-http@0.0.1?project_path=%3Atransport-http",
+      "ref" : "pkg:maven/io.egoflow/transport-http@0.0.2?project_path=%3Atransport-http",
       "dependsOn" : [
-        "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
-        "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
-        "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+        "pkg:maven/io.github.webrtc-sdk/android@125.6422.07?type=aar",
+        "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
+        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
+      "ref" : "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
       "dependsOn" : [
-        "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
-        "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.google.code.gson/gson@2.13.2?type=jar",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/io.egoflow/transport-whip@0.0.1?project_path=%3Atransport-whip",
+      "ref" : "pkg:maven/io.egoflow/transport-whip@0.0.2?project_path=%3Atransport-whip",
       "dependsOn" : [
         "pkg:maven/io.github.webrtc-sdk/android@125.6422.07?type=aar",
-        "pkg:maven/io.egoflow/transport-rtmp@0.0.1?project_path=%3Atransport-rtmp",
-        "pkg:maven/io.egoflow/core@0.0.1?project_path=%3Acore",
-        "pkg:maven/com.meta.wearable/mwdat-camera@0.8.0?type=aar",
+        "pkg:maven/io.egoflow/transport-rtmp@0.0.2?project_path=%3Atransport-rtmp",
+        "pkg:maven/com.meta.wearable/mwdat-camera@1.1.1?type=aar",
+        "pkg:maven/io.egoflow/core@0.0.2?project_path=%3Acore",
         "pkg:maven/com.squareup.okhttp3/okhttp@5.3.0?type=pom",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.21?type=jar"
       ]

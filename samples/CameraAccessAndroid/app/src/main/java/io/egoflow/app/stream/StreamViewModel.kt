@@ -23,8 +23,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.meta.wearable.dat.camera.Camera
 import com.meta.wearable.dat.camera.Stream
-import com.meta.wearable.dat.camera.addStream
+import com.meta.wearable.dat.camera.addCamera
 import com.meta.wearable.dat.camera.types.PhotoData
 import com.meta.wearable.dat.camera.types.StreamConfiguration
 import com.meta.wearable.dat.camera.types.StreamError
@@ -35,6 +36,7 @@ import com.meta.wearable.dat.core.selectors.DeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.meta.wearable.dat.core.types.DeviceSessionError
+import com.meta.wearable.dat.core.types.RegistrationState
 import io.egoflow.app.R
 import io.egoflow.app.core.transport.api.StopReason
 import io.egoflow.app.core.transport.api.Transport
@@ -98,7 +100,8 @@ class StreamViewModel(
 
   private val deviceSelector: DeviceSelector = wearablesViewModel.deviceSelector
   private var session: DeviceSession? = null
-  private var stream: Stream? = null
+  private var camera: Camera? = null
+  private val stream: Stream? get() = camera?.stream
   private var phoneCameraManager: PhoneCameraManager? = null
 
   private val _uiState = MutableStateFlow(INITIAL_STATE)
@@ -109,7 +112,7 @@ class StreamViewModel(
   private var errorJob: Job? = null
   private var sessionStateJob: Job? = null
   private var sessionErrorJob: Job? = null
-  private var addStreamJob: Job? = null
+  private var addCameraJob: Job? = null
   private var transportSessionJob: Job? = null
   private var fpsSamplerJob: Job? = null
   private var streamStartTimeoutJob: Job? = null
@@ -248,8 +251,14 @@ class StreamViewModel(
   // Idempotent: never starts the same session twice (avoids the case where switching
   // tabs brings StreamScreen back into composition and re-fires the LaunchedEffect).
   fun startStream() {
-    if (session != null || addStreamJob?.isActive == true) {
+    if (session != null || addCameraJob?.isActive == true) {
       Log.d(TAG, "startStream ignored -- session already active")
+      return
+    }
+    // Registration can change between the permission prompt and this screen.
+    if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
+      wearablesViewModel.setRecentError(sessionErrorMessage(DeviceSessionError.NOT_REGISTERED))
+      wearablesViewModel.onStreamFailed()
       return
     }
     val generation = nextStreamLifecycleGeneration()
@@ -260,7 +269,7 @@ class StreamViewModel(
     errorJob?.cancel()
     sessionStateJob?.cancel()
     sessionErrorJob?.cancel()
-    addStreamJob?.cancel()
+    addCameraJob?.cancel()
     streamStartTimeoutJob?.cancel()
     streamStartTimeoutJob = null
 
@@ -277,9 +286,7 @@ class StreamViewModel(
     startTransportSession()
     startFpsSampler()
 
-    // Current session model: create a DeviceSession, observe its state, and attach the
-    // camera Stream once the session reaches STARTED. (The older one-shot
-    // Wearables.startStreamSession was removed.)
+    // Subscribe before starting the session. Attach the camera only once it reaches STARTED.
     Wearables.createSession(deviceSelector)
         .onSuccess { createdSession ->
           if (!isActiveLifecycle(generation)) {
@@ -302,7 +309,7 @@ class StreamViewModel(
         .onFailure { error, _ ->
           if (!isActiveLifecycle(generation)) return@onFailure
           Log.e(TAG, "Failed to create session: ${error.description}")
-          wearablesViewModel.setRecentError("Streaming failed: ${error.description}")
+          wearablesViewModel.setRecentError(sessionErrorMessage(error))
           stopStream(StopReason.FATAL_ERROR)
           wearablesViewModel.onStreamFailed()
         }
@@ -335,8 +342,20 @@ class StreamViewModel(
                   // stream internally -- do NOT recreate it.
                   Log.d(TAG, "Session resumed from PAUSED -- stream stays alive")
                 } else if (stream == null) {
-                  addGlassesStream(deviceSession, generation)
+                  attachGlassesCamera(deviceSession, generation)
                 }
+              }
+              DeviceSessionState.STOPPED -> {
+                // Unregistering in Meta AI can stop a session without a stream error.
+                val message =
+                    if (Wearables.registrationState.value != RegistrationState.REGISTERED) {
+                      sessionErrorMessage(DeviceSessionError.NOT_REGISTERED)
+                    } else {
+                      getApplication<Application>().getString(R.string.error_glasses_stream_ended)
+                    }
+                wearablesViewModel.setRecentError(message)
+                stopStream(StopReason.GLASSES_STOP)
+                wearablesViewModel.onStreamFailed()
               }
               DeviceSessionState.PAUSED -> {
                 // Tap gesture paused the session -- keep the stream alive for resume.
@@ -348,12 +367,12 @@ class StreamViewModel(
         }
   }
 
-  private fun addGlassesStream(deviceSession: DeviceSession, generation: Long) {
-    addStreamJob?.cancel()
-    addStreamJob =
+  private fun attachGlassesCamera(deviceSession: DeviceSession, generation: Long) {
+    addCameraJob?.cancel()
+    addCameraJob =
         viewModelScope.launch {
           val addResult =
-              deviceSession.addStream(
+              deviceSession.addCamera(
                   StreamConfiguration(
                       videoQuality = SettingsManager.videoQuality,
                       frameRate = 30,
@@ -364,19 +383,13 @@ class StreamViewModel(
                               SettingsManager.transportMode == TransportId.RTMP,
                   ),
               )
-          if (!isActiveGlassesLifecycle(generation, deviceSession)) {
-            Log.d(TAG, "Stopping stale stream created after session teardown")
-            addResult.getOrNull()?.stop()
-            return@launch
-          }
-          addResult
-              .onSuccess { addedStream ->
-                if (!isActiveGlassesLifecycle(generation, deviceSession)) {
-                  Log.d(TAG, "Stopping stale stream before start")
-                  addedStream.stop()
-                  return@onSuccess
-                }
-            stream = addedStream
+          addResult.onSuccess { addedCamera ->
+            if (!isActiveGlassesLifecycle(generation, deviceSession)) {
+              addedCamera.stop()
+              return@onSuccess
+            }
+            camera = addedCamera
+            val addedStream = addedCamera.stream
             // Off Main: frame ingestion does the YUV byte-copy (inside
             // RtmpStreamer.sendGlassesFrame). Main thread should only do UI
             // work; allocation/encoding belongs on a worker thread (and
@@ -395,7 +408,7 @@ class StreamViewModel(
             stateJob =
                 viewModelScope.launch {
                   var prevStreamState: StreamState? = null
-                  var hasObservedActiveStreamLifecycle = false
+                  val lifecycle = GlassesStreamLifecycle()
                   addedStream.state.collect { current ->
                     if (
                         !isActiveGlassesLifecycle(generation, deviceSession) ||
@@ -407,24 +420,17 @@ class StreamViewModel(
                     Log.i(TAG, "StreamState transition: $prevStreamState -> $current")
                     prevStreamState = current
                     val terminalState = current == StreamState.STOPPED || current == StreamState.CLOSED
-                    if (!hasObservedActiveStreamLifecycle && terminalState) {
-                      Log.d(
-                          TAG,
-                          "Ignoring initial StreamState $current before the stream reaches STARTING/STREAMING",
-                      )
-                      return@collect
-                    }
-                    if (current == StreamState.STARTING || current == StreamState.STREAMING) {
-                      hasObservedActiveStreamLifecycle = true
-                    }
+                    if (!lifecycle.shouldHandle(current)) return@collect
                     when (current) {
-                      StreamState.STARTING ->
+                      StreamState.STARTING,
+                      StreamState.STARTED ->
                           scheduleGlassesStreamStartTimeout(
                               generation = generation,
                               deviceSession = deviceSession,
                               addedStream = addedStream,
                           )
-                      StreamState.STREAMING -> cancelGlassesStreamStartTimeout()
+                      StreamState.STREAMING,
+                      StreamState.PAUSED,
                       StreamState.STOPPED,
                       StreamState.CLOSED -> cancelGlassesStreamStartTimeout()
                       else -> Unit
@@ -445,21 +451,8 @@ class StreamViewModel(
                       wearablesViewModel.onStreamStarted()
                     }
                     if (terminalState) {
-                      // The glasses ended the video stream on their side (folded, taken off,
-                      // thermal/critical stream error, etc.). Unlike the other glasses-stop
-                      // paths this carries no DeviceSessionError, so surface a reason here ourselves
-                      // -- otherwise the stream just vanishes with no explanation for the user.
-                      val aliveMs =
-                          _uiState.value.streamingStartedAtMs?.let {
-                            SystemClock.elapsedRealtime() - it
-                          }
-                      Log.w(
-                          TAG,
-                          "Glasses ended video stream (state=$current) after " +
-                              "${aliveMs ?: "?"}ms of STREAMING, frames received=${inputFrameCount.get()}; " +
-                              "no DeviceSessionError accompanied this -- likely thermal/critical " +
-                              "stream error, folded, or taken off",
-                      )
+                      // A terminal stream state can arrive without a session error.
+                      Log.w(TAG, "Glasses stream ended: $current, frames=${inputFrameCount.get()}")
                       wearablesViewModel.setRecentError(
                           getApplication<Application>().getString(R.string.error_glasses_stream_ended),
                       )
@@ -482,6 +475,11 @@ class StreamViewModel(
                       Log.d(TAG, "Non-critical stream error, stream continues: ${error.description}")
                       return@collect
                     }
+                    if (error.isGlassesPause()) {
+                      // Keep the camera attached so the SDK can resume this stream.
+                      wearablesViewModel.setRecentError(streamErrorMessage(error))
+                      return@collect
+                    }
                     Log.e(TAG, "Fatal glasses stream error: $error (${error.description})")
                     wearablesViewModel.setRecentError(streamErrorMessage(error))
                     stopStream(StopReason.FATAL_ERROR)
@@ -493,8 +491,8 @@ class StreamViewModel(
                 !isActiveGlassesLifecycle(generation, deviceSession) ||
                     stream !== addedStream
             ) {
-              Log.d(TAG, "Stopping stale stream after start returned")
-              addedStream.stop()
+              // stopStream already detached this camera.
+              Log.d(TAG, "Ignoring stale stream start result")
               return@onSuccess
             }
             startResult
@@ -513,8 +511,8 @@ class StreamViewModel(
           }
           .onFailure { error, _ ->
             if (!isActiveGlassesLifecycle(generation, deviceSession)) return@onFailure
-            Log.e(TAG, "Failed to add stream to session: ${error.description}")
-            wearablesViewModel.setRecentError("Streaming failed: ${error.description}")
+            Log.e(TAG, "Failed to attach camera to session: ${error.description}")
+            wearablesViewModel.setRecentError(sessionErrorMessage(error))
             stopStream(StopReason.FATAL_ERROR)
             wearablesViewModel.onStreamFailed()
           }
@@ -534,13 +532,13 @@ class StreamViewModel(
           if (
               !stopRequested &&
                   state.streamingMode == StreamingMode.GLASSES &&
-                  state.streamState == StreamState.STARTING &&
+                  (state.streamState == StreamState.STARTING || state.streamState == StreamState.STARTED) &&
                   stream === addedStream &&
                   isActiveGlassesLifecycle(generation, deviceSession)
           ) {
             Log.w(
                 TAG,
-                "Glasses stream stayed STARTING for ${GLASSES_STREAM_START_TIMEOUT_MS}ms; " +
+                "Glasses stream did not reach STREAMING within ${GLASSES_STREAM_START_TIMEOUT_MS}ms; " +
                     "frames received=${inputFrameCount.get()}",
             )
             wearablesViewModel.setRecentError(
@@ -558,6 +556,10 @@ class StreamViewModel(
   }
 
   private fun handleSessionError(error: DeviceSessionError) {
+    if (error == DeviceSessionError.DWA_OUT_OF_STU_RANGE) {
+      Log.w(TAG, "Non-blocking glasses compatibility warning: ${error.description}")
+      return
+    }
     val aliveMs =
         _uiState.value.streamingStartedAtMs?.let { SystemClock.elapsedRealtime() - it }
     Log.e(
@@ -601,7 +603,8 @@ class StreamViewModel(
           DeviceSessionError.BATTERY_CRITICAL -> R.string.error_battery_critical
           DeviceSessionError.PEAK_POWER_SHUTDOWN -> R.string.error_peak_power
           DeviceSessionError.DEVICE_DISCONNECTED -> R.string.error_device_disconnected
-          DeviceSessionError.DEVICE_POWERED_OFF -> R.string.error_device_powered_off
+          DeviceSessionError.NOT_REGISTERED -> R.string.error_glasses_not_registered
+          DeviceSessionError.INSUFFICIENT_SDK_VERSION -> R.string.error_egoflow_update
           else -> null
         }
     return resId?.let { getApplication<Application>().getString(it) } ?: error.description
@@ -610,10 +613,10 @@ class StreamViewModel(
   private fun streamErrorMessage(error: StreamError): String {
     val resId =
         when (error) {
-          StreamError.THERMAL_HOT,
-          StreamError.THERMAL_EMERGENCY -> R.string.error_thermal
+          StreamError.HINGE_CLOSED -> R.string.error_hinge_closed
+          StreamError.THERMAL_HOT -> R.string.error_thermal
           StreamError.BATTERY_LOW -> R.string.error_battery_low
-          StreamError.PEAK_POWER_LIMIT -> R.string.error_peak_power
+          StreamError.PEAK_POWER_LIMIT -> R.string.error_peak_power_limit
           StreamError.TIMEOUT -> R.string.error_stream_timeout
           else -> null
         }
@@ -769,8 +772,8 @@ class StreamViewModel(
     streamStartTimeoutJob?.cancel()
     streamStartTimeoutJob = null
 
-    addStreamJob?.cancel()
-    addStreamJob = null
+    addCameraJob?.cancel()
+    addCameraJob = null
     videoJob?.cancel()
     videoJob = null
     stateJob?.cancel()
@@ -781,10 +784,15 @@ class StreamViewModel(
     sessionStateJob = null
     sessionErrorJob?.cancel()
     sessionErrorJob = null
-    stream?.stop()
-    stream = null
-    session?.stop()
+    // Camera owns the stream in DAT 1.x. Detach it before ending the session.
+    val activeCamera = camera
+    val activeSession = session
+    camera = null
     session = null
+    activeCamera?.stop()
+    if (activeSession != null && activeSession.state.value != DeviceSessionState.STOPPED) {
+      activeSession.stop()
+    }
     previousDeviceSessionState = null
     phoneCameraManager?.stop()
     phoneCameraManager = null

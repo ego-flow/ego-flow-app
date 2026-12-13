@@ -40,11 +40,6 @@
             android:name="com.meta.wearable.mwdat.CLIENT_TOKEN"
             android:value="${mwdatClientToken}"
             />
-        <!-- Opt in to the Device Access Toolkit App Model (DAM) for glasses sessions. -->
-        <meta-data
-            android:name="com.meta.wearable.mwdat.DAM_ENABLED"
-            android:value="true"
-            />
 
         <activity
             android:name=".MainActivity"

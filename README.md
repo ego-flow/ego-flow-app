@@ -2,26 +2,16 @@
 
 EgoFlow currently supports Android. This repository contains the Android app, transport modules,
 an unsupported iOS experimental source reference, and project notes for camera access and streaming
-workflows. The Android app is the only supported `v0.0.1` client.
+workflows. Android is the only supported client.
 
-## Release Candidate
+## Android versions
 
-The project is preparing `v0.0.1`; it has not been publicly launched as a final app release. After
-the release refs are finalized, use the following commands to inspect or build the candidate:
-
-```bash
-git clone https://github.com/ego-flow/ego-flow-app.git
-cd ego-flow-app
-git checkout v0.0.1
-```
+The development build is `0.0.2` and uses Meta Wearables DAT `1.1.1` from Maven Central.
+Use the current checkout for the instructions below. For the previous APK and its original
+build instructions, see the [v0.0.1 release](https://github.com/ego-flow/ego-flow-app/releases/tag/v0.0.1)
+and [v0.0.1 README](https://github.com/ego-flow/ego-flow-app/blob/v0.0.1/README.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
-
-### Platform Availability
-
-- **Android:** The only supported `v0.0.1` client. No public Google Play listing is available yet;
-  build the candidate from source using the documented local credentials and signing setup.
-- **iOS:** Not currently supported. iOS support is planned for a future release.
 
 ## Repository Layout
 
@@ -45,7 +35,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 | `:transport-whip` | Dormant experimental WHIP publish implementation using libwebrtc; not selectable in `v0.0.1` |
 | `:transport-http` | Fragmented-MP4 chunk recorder/uploader |
 
-The supported `v0.0.1` recording UI exposes RTMP/RTMPS live streaming and HTTP chunk upload.
+The supported recording UI exposes RTMP/RTMPS live streaming and HTTP chunk upload.
 The `:transport-whip` implementation remains in the source tree as a dormant experimental module,
 but it is not selectable in the shipping UI and is not part of the `v0.0.1` hardware acceptance or
 contest demonstration. `SettingsManager` persists the active RTMP/HTTP choice, `AuthPrefs` stores
@@ -58,20 +48,18 @@ The Android Gradle configuration uses:
 - Android Gradle Plugin `8.6.0`
 - Kotlin `2.1.20`
 - `compileSdk 35`, `minSdk 31`
-- Meta Wearables DAT Android SDK from GitHub Packages
+- Meta Wearables DAT Android SDK `1.1.1` from Maven Central
 - libwebrtc dependency `io.github.webrtc-sdk:android:125.6422.07`
 
 For command-line builds, create `samples/CameraAccessAndroid/local.properties`:
 
 ```properties
 sdk.dir=/path/to/Android/sdk
-github_token=YOUR_GITHUB_PAT
 mwdat_application_id=YOUR_META_WEARABLES_APP_ID
 mwdat_client_token=YOUR_META_WEARABLES_CLIENT_TOKEN
 ```
 
-The GitHub token can also be provided as `GITHUB_TOKEN`. It is used by
-`settings.gradle.kts` to access `maven.pkg.github.com/facebook/meta-wearables-dat-android`.
+Gradle downloads the DAT SDK without a GitHub token.
 The Meta Wearables credentials can also be provided as `MWDAT_APPLICATION_ID` and
 `MWDAT_CLIENT_TOKEN`; they are injected into the Android manifest at build time and should not be
 committed.
@@ -97,12 +85,11 @@ on the Android phone before starting a glasses-based recording:
    select that channel in the Meta AI app before opening EgoFlow.
 
 Meta's registration and device-permission flows are separate. In EgoFlow, start registration and
-complete the Meta registration dialog presented by the installed DAT version. In EgoFlow's pinned
-DAT 0.8.0, that dialog opens in place rather than switching to the Meta AI app. After registration
+complete the Meta registration dialog presented by the installed DAT version. After registration
 succeeds, the first `Start streaming` attempt checks and, when needed, requests DAT Camera
 permission for the glasses camera. Do not start a stream until EgoFlow reports that the glasses are
 registered and available. See Meta's
-[DAT Android registration and permissions guide](https://github.com/facebook/meta-wearables-dat-android/blob/main/plugins/mwdat-android/skills/permissions-registration/SKILL.md)
+[Wearables developer documentation](https://wearables.developer.meta.com/docs/develop/)
 for the upstream model.
 
 On first launch, EgoFlow also requests Android runtime permissions:
@@ -222,11 +209,12 @@ passwords. Keep them in the gitignored local files or environment variables desc
 cd samples/CameraAccessAndroid
 ./gradlew assembleDebug
 ./gradlew installDebug
-./gradlew test
+./gradlew testDebugUnitTest
 ```
 
-Transport-module JVM tests are present under:
+Use `./gradlew test` for both variants with release signing configured. JVM tests are under:
 
+- `app/src/test` (DAT stream lifecycle)
 - `transport-rtmp/src/test`
 - `transport-whip/src/test`
 - `transport-http/src/test`

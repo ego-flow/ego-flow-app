@@ -4,9 +4,14 @@ set -euo pipefail
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 repo_root="$(CDPATH= cd -- "$script_dir/.." && pwd)"
 android_root="$repo_root/samples/CameraAccessAndroid"
-apk="$android_root/app/build/outputs/apk/release/app-release.apk"
-output="$repo_root/docs/android-native-binary-inventory.csv"
+apk="${1:-$android_root/app/build/outputs/apk/release/app-release.apk}"
+output="${2:-$repo_root/docs/android-native-binary-inventory-v0.0.2.csv}"
 gradle_cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+
+if [[ $# -ne 0 && $# -ne 2 ]]; then
+  echo "Usage: $0 [apk-path output-csv]" >&2
+  exit 1
+fi
 
 for required_command in awk cp cut find mktemp paste rmdir sed shasum sort tr unzip wc zipinfo; do
   if ! command -v "$required_command" >/dev/null 2>&1; then
@@ -37,8 +42,8 @@ zipinfo -1 "$apk" \
   | LC_ALL=C sort > "$apk_entries"
 
 apk_entry_count="$(wc -l < "$apk_entries" | tr -d ' ')"
-if [[ "$apk_entry_count" != "308" ]]; then
-  echo "Expected 308 native APK entries, found $apk_entry_count" >&2
+if [[ "$apk_entry_count" != "116" ]]; then
+  echo "Expected 116 native APK entries, found $apk_entry_count" >&2
   exit 1
 fi
 
@@ -50,8 +55,8 @@ if [[ "$actual_abis" != "$expected_abis" ]]; then
 fi
 
 unique_library_count="$(cut -d/ -f3 "$apk_entries" | LC_ALL=C sort -u | wc -l | tr -d ' ')"
-if [[ "$unique_library_count" != "77" ]]; then
-  echo "Expected 77 unique native library names, found $unique_library_count" >&2
+if [[ "$unique_library_count" != "29" ]]; then
+  echo "Expected 29 unique native library names, found $unique_library_count" >&2
   exit 1
 fi
 
@@ -91,8 +96,7 @@ androidx.camera:camera-core:1.4.1|androidx.camera|camera-core|1.4.1
 androidx.datastore:datastore-core-android:1.2.1|androidx.datastore|datastore-core-android|1.2.1
 androidx.graphics:graphics-path:1.0.1|androidx.graphics|graphics-path|1.0.1
 com.facebook.fbjni:fbjni:0.7.0|com.facebook.fbjni|fbjni|0.7.0
-com.meta.wearable:mwdat-core:0.8.0|com.meta.wearable|mwdat-core|0.8.0
-com.meta.wearable:mwdat-camera:0.8.0|com.meta.wearable|mwdat-camera|0.8.0
+com.meta.wearable:mwdat-core:1.1.1|com.meta.wearable|mwdat-core|1.1.1
 io.github.webrtc-sdk:android:125.6422.07|io.github.webrtc-sdk|android|125.6422.07
 COORDINATES
 
@@ -134,4 +138,4 @@ fi
 
 cp "$generated_csv" "$output"
 echo "Wrote $output"
-echo "Mapped $generated_entry_count APK native entries across 4 ABIs and 7 AAR coordinates."
+echo "Mapped $generated_entry_count APK native entries across 4 ABIs and 6 AAR coordinates."

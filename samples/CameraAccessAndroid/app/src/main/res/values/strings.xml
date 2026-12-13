@@ -76,9 +76,12 @@
     <string name="error_thermal" description="Glasses overheating error">Your glasses are too hot. Let them cool down before streaming again.</string>
     <string name="error_battery_low" description="Battery low error">Your glasses battery is low. Charge them before streaming.</string>
     <string name="error_battery_critical" description="Battery critical error">Your glasses battery is too low to keep streaming. Charge them and try again.</string>
+    <string name="error_peak_power_limit">Your glasses reached a power limit. Wait a moment before streaming.</string>
     <string name="error_peak_power" description="Peak power error">Your glasses hit a power limit and stopped streaming. Try again in a moment.</string>
     <string name="error_device_disconnected" description="Device disconnected error">Lost connection to your glasses. Reconnect and try again.</string>
-    <string name="error_device_powered_off" description="Device powered off error">Your glasses powered off. Turn them back on and try again.</string>
+    <string name="error_glasses_not_registered">Register EgoFlow with Meta AI before starting a glasses stream.</string>
+    <string name="error_egoflow_update">Update EgoFlow to connect to your glasses.</string>
+    <string name="error_hinge_closed">Open your glasses and put them on to stream video.</string>
     <string name="error_stream_timeout" description="Stream timeout error">The stream timed out. Check your connection and try again.</string>
     <string name="error_glasses_stream_start_timeout" description="Glasses stream did not start after session setup">Your glasses did not start sending video. Put them on, make sure the camera is available, then try again.</string>
     <string name="error_glasses_stream_ended" description="Glasses ended the video stream">Your glasses ended the stream. Reconnect and try again.</string>
