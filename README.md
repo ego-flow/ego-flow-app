@@ -1,8 +1,8 @@
 # EgoFlow
 
-EgoFlow currently supports Android. This repository contains the Android app, transport modules,
-an unsupported iOS experimental source reference, and project notes for camera access and streaming
-workflows. The Android app is the only supported `v0.0.1` client.
+EgoFlow records and streams video from Meta glasses or a phone camera. Android is the
+supported `v0.0.1` client. The [iPhone development build](samples/EgoFlowIOS/README.md)
+uses the same backend and is awaiting hardware validation.
 
 ## Release Candidate
 
@@ -21,13 +21,14 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 - **Android:** The only supported `v0.0.1` client. No public Google Play listing is available yet;
   build the candidate from source using the documented local credentials and signing setup.
-- **iOS:** Not currently supported. iOS support is planned for a future release.
+- **iOS:** A separate development build is available on this branch, outside the Android release.
 
 ## Repository Layout
 
 | Path | Contents |
 | --- | --- |
 | `samples/CameraAccessAndroid` | Android Gradle project named `EgoFlow` with app, core, RTMP, WHIP, and HTTP transport modules |
+| [`samples/EgoFlowIOS`](samples/EgoFlowIOS/README.md) | SwiftUI iPhone app with Meta DAT, HTTP recording and RTMP/RTMPS publishing |
 | `samples/CameraAccess` | Source-only iOS Gemini/OpenClaw experiment; excluded from supported builds and demonstrations |
 | `docs/` | Korean project notes for scope, architecture, and Android RTMP details |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | License and upstream attribution records |
@@ -238,12 +239,15 @@ The Android backend client code is in
 It constructs `/api/v1` requests for login, repository listing, stream registration, publish-ticket
 creation, close-intent, and HTTP stream chunk upload.
 
-## iOS Sample (Planned Support)
+## iOS development
 
-EgoFlow does not currently support iOS. The sample below is retained as reference material for
-future development and is not part of the `v0.0.1` supported release. It is not built, packaged,
-or used in the contest demonstration, and no Gemini or OpenClaw model is called by the submitted
-Core artifacts.
+Open [EgoFlow.xcodeproj](samples/EgoFlowIOS/EgoFlow.xcodeproj) and follow the
+[setup and device checklist](samples/EgoFlowIOS/README.md). This target uses the EgoFlow
+API and does not depend on Gemini, OpenClaw or their credentials.
+
+### Legacy iOS experiment
+
+The following experiment is excluded from the iPhone app and the Android release.
 
 `samples/CameraAccess` contains an Xcode project at
 `samples/CameraAccess/CameraAccess.xcodeproj`. The Swift sources include:
@@ -255,7 +259,7 @@ Core artifacts.
 - OpenClaw bridge and tool-call routing code
 - in-app settings for Gemini/OpenClaw values
 
-Local iOS secrets are configured from
+Secrets for the legacy experiment are configured from
 `samples/CameraAccess/CameraAccess/Secrets.swift.example`. Copy it to
 `samples/CameraAccess/CameraAccess/Secrets.swift`; that destination is ignored by
 `samples/CameraAccess/.gitignore`.

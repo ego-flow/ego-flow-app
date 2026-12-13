@@ -1,0 +1,5 @@
+PRODUCT_BUNDLE_IDENTIFIER = io.egoflow.app
+META_APP_ID = 0
+CLIENT_TOKEN = 0
+#include? "Local.xcconfig"
+CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*] = EgoFlow/EgoFlow.entitlements
