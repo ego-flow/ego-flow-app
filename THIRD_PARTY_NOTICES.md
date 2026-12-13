@@ -2,6 +2,19 @@
 
 This repository includes sample code derived from upstream Meta Wearables sample applications and from the VisionClaw repository.
 
+## EgoFlow iPhone development client
+
+`samples/EgoFlowIOS` adapts the registration, camera lifecycle, app configuration,
+entitlements and mock camera setup from Meta's [CameraAccess iOS sample](https://github.com/meta/meta-wearables-dat-ios/tree/09602d1a9983a9e9635b4d582f20ca784908200f/samples/CameraAccess).
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+The repository's `LICENSE` and `NOTICE` match the upstream files at that commit.
+The linked SDK is Meta Wearables DAT iOS 1.1.1. The mock device package is used only in tests.
+
+[HaishinKit.swift](https://github.com/HaishinKit/HaishinKit.swift/tree/2.2.5) 2.2.5
+(including RTMPHaishinKit) and [Logboard](https://github.com/shogo4405/Logboard/tree/2.6.0)
+2.6.0 are distributed under the BSD 3-Clause license.
+See [iOS dependency licenses](samples/EgoFlowIOS/Acknowledgements.md) for their notices.
+
 ## Meta / VisionClaw derived sample code
 
 The following directories contain code copied from or adapted from upstream sample applications:
