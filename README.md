@@ -1,8 +1,12 @@
 # EgoFlow
 
-EgoFlow records and streams video from Meta glasses or a phone camera. Android is the
-supported `v0.0.1` client. The [iPhone development build](samples/EgoFlowIOS/README.md)
-uses the same backend and is awaiting hardware validation.
+EgoFlow records and streams video from Meta glasses or a phone camera.
+The [iPhone development build](samples/EgoFlowIOS/README.md) uses the same backend as
+Android and is awaiting hardware validation.
+
+This repository contains the Android app, transport modules,
+an unsupported iOS experimental source reference, and project notes for camera access and streaming
+workflows. The Android app is the only supported `v0.0.1` client.
 
 ## Release Candidate
 
@@ -17,19 +21,13 @@ git checkout v0.0.1
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
-### Platform Availability
-
-- **Android:** The only supported `v0.0.1` client. No public Google Play listing is available yet;
-  build the candidate from source using the documented local credentials and signing setup.
-- **iOS:** A separate development build is available on this branch, outside the Android release.
-
 ## Repository Layout
 
 | Path | Contents |
 | --- | --- |
 | `samples/CameraAccessAndroid` | Android Gradle project named `EgoFlow` with app, core, RTMP, WHIP, and HTTP transport modules |
-| [`samples/EgoFlowIOS`](samples/EgoFlowIOS/README.md) | SwiftUI iPhone app with Meta DAT, HTTP recording and RTMP/RTMPS publishing |
 | `samples/CameraAccess` | Source-only iOS Gemini/OpenClaw experiment; excluded from supported builds and demonstrations |
+| [`samples/EgoFlowIOS`](samples/EgoFlowIOS/README.md) | SwiftUI iPhone app with Meta DAT, HTTP recording and RTMP/RTMPS publishing |
 | `docs/` | Korean project notes for scope, architecture, and Android RTMP details |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` | License and upstream attribution records |
 | `sbom.cdx.json`, `SBOM.md` | Android release-runtime CycloneDX SBOM and its scope/limitations |
