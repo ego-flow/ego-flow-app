@@ -27,3 +27,9 @@ Android 앱에서 RTMP/RTMPS와 HTTP를 선택할 수 있다. WHIP 모듈은 실
 - [시뮬레이터 테스트, 로컬 RTMP 수신 및 실기기 확인](ios/testing.md)
 
 iOS 앱(`apps/ios`)은 실기기 검증을 기다리는 개발 버전이다. `EgoFlow/`에 SwiftUI 화면, 서버 API, 녹화와 송출 코드가 있다. `CaptureKit/`은 카메라 공통 인터페이스와 Meta 안경 및 iPhone 카메라 구현을 제공한다.
+
+## 프로젝트 운영과 배포
+
+- [프로젝트 운영 원칙](governance.md)과 [기여 방법](../.github/CONTRIBUTING.md)
+- [Android SBOM 생성과 검증](sbom.md)
+- [라이선스와 출처 검토 기록](licensing-and-provenance.md)

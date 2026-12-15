@@ -50,10 +50,10 @@ See [iOS setup](apps/ios/README.md) for signing and camera providers and
 
 - [Project overview](docs/README.md), [scope](docs/architecture/scope.md) and [decisions](docs/decisions/)
 - [Android architecture](docs/android/architecture.md) and [RTMP implementation](docs/android/rtmp.md)
-- [Release notes](CHANGELOG.md), [Android SBOM](SBOM.md) and [reporting tools](tools/)
+- [Release notes](CHANGELOG.md), [Android SBOM](docs/sbom.md) and [reporting tools](tools/)
 - [Licensing and provenance](docs/licensing-and-provenance.md) and [v0.0.1 inventory](docs/provenance-inventory.csv)
-- [Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [governance](GOVERNANCE.md)
-- [Security](SECURITY.md) and [support](SUPPORT.md)
+- [Contributing](.github/CONTRIBUTING.md), [code of conduct](.github/CODE_OF_CONDUCT.md) and [governance](docs/governance.md)
+- [Security](.github/SECURITY.md) and [support](.github/SUPPORT.md)
 
 ## Attribution and license
 

@@ -20,20 +20,19 @@ must not approve a provenance-sensitive change solely because its code works.
 
 This repository is mixed, source-available material and is not part of EgoFlow's MIT/OSI claim.
 Code pull requests require a maintainer-approved Issue and the provenance statement in
-[CONTRIBUTING.md](CONTRIBUTING.md). Maintainers may restrict changes to files with established
+[the contribution guidelines](../.github/CONTRIBUTING.md). Maintainers may restrict changes to files with established
 rights, preserve or add upstream notices, or decline a contribution whose redistribution basis is
 unclear.
 
 ## Releases
 
-Release managers verify supported scope, tests/builds, license and notice boundaries, SBOM data,
-security findings, documentation, and artifact hashes before updating a release ref. The first
-candidate is finalized as a single `v0.0.1` commit; `main`, the `v0.0.1` branch, and the annotated
-tag must identify the reviewed tree. The existing `extentos` branch is maintained separately and is
-not part of this rewrite.
+Before updating a release branch or tag, release managers verify the supported scope,
+builds, tests, licenses, notices, [SBOM](sbom.md), security findings, documentation and
+artifact hashes. The `extentos` branch is maintained separately.
 
-Security fixes may be prepared privately before coordinated disclosure. Force pushes outside the
-explicitly approved first-release rewrite require a separately recorded maintainer decision.
+Maintainers may prepare security fixes privately before [coordinated disclosure](../.github/SECURITY.md).
+The approval to rewrite history applied only to the first release. Any new force push
+requires a separately recorded maintainer decision.
 
 ## Changes to governance
 

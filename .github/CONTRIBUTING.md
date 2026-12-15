@@ -1,9 +1,10 @@
 # Contributing to EgoFlow App
 
-Thank you for helping improve EgoFlow App. This repository is a mixed, source-available app tree;
-it is not included in EgoFlow's MIT or OSI-open-source claim. Read [README.md](README.md),
-[LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and
-[the provenance review](docs/licensing-and-provenance.md) before proposing a change.
+This repository contains source-available code under multiple terms. EgoFlow's MIT and
+OSI-open-source claims exclude the app. Before proposing a change, read the
+[project overview](../README.md), [license](../LICENSE),
+[third-party notices](../THIRD_PARTY_NOTICES.md) and
+[provenance review](../docs/licensing-and-provenance.md).
 
 ## Contribution scope
 
@@ -40,7 +41,7 @@ remove or rewrite Meta or other upstream notices merely to make a file appear fi
 5. Run the checks below without committing credentials or signing material.
 6. Include the provenance statement and user-visible impact in the pull request.
 
-For Android changes:
+For Android changes, run these commands from the repository root.
 
 ```bash
 cd apps/android
@@ -49,22 +50,22 @@ cd apps/android
 ```
 
 With release signing configured, run `./gradlew test` for both variants.
-Gradle resolves DAT from Maven Central. See the README for Meta device setup. Keep
+Gradle resolves DAT from Maven Central. See the [Meta glasses guide](../docs/android/meta-glasses.md) for device setup. Keep
 `local.properties`, `keystore.properties`, tokens, client secrets, signing keys, and generated
 artifacts out of Git.
 
-For iOS changes, open [EgoFlow.xcodeproj](apps/ios/EgoFlow.xcodeproj), select the `EgoFlow`
-scheme and an iPhone simulator, then press ⌘U. Follow the [iOS test guide](docs/ios/testing.md)
+For iOS changes, open [EgoFlow.xcodeproj](../apps/ios/EgoFlow.xcodeproj), select the `EgoFlow`
+scheme and an iPhone simulator, then press ⌘U. Follow the [iOS test guide](../docs/ios/testing.md)
 for checks that require an iPhone. Keep `Local.xcconfig` out of Git.
 
 ## Automated gates
 
-`.github/workflows/ci.yml` runs only for `main` and the release branch `v0.0.1`;
-the preserved `extentos` branch is intentionally outside this workflow. CI builds the debug Android
-artifact and runs available tests without release signing material, scans the checked-out tree with
-the checksum-verified Gitleaks CLI, validates the committed CycloneDX 1.6 SBOM, and reviews new
-runtime dependencies in pull requests. A failed secret or dependency check must be fixed or resolved
-through a narrowly documented review; do not add broad path exclusions or real credentials.
+The [CI workflow](workflows/ci.yml) runs on pushes and pull requests targeting `main`
+or `v0.0.1`. Maintainers can also run it manually. CI builds and tests the Android debug
+app without release credentials, scans for secrets with Gitleaks and validates the
+[CycloneDX 1.6 SBOM](../docs/sbom.md). Pull requests also trigger dependency review.
+Fix failed checks or document a narrowly scoped review. Do not add broad path exclusions
+or real credentials.
 
 ## Issues and sensitive data
 

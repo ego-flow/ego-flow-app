@@ -137,7 +137,7 @@ transport-specific 개념(publish ticket, byte offset, HLS URL 등)은 이 표�
 2. `CaptureProvider`와 `CaptureSession`을 구현한다. SDK 에러는 `CaptureFailureReason`으로, SDK 상태는 `CaptureState`/`CaptureStatus`로 매핑한다. 사용자 문구는 모듈 리소스에 둔다(`resourcePrefix`로 이름 충돌 방지).
 3. 인자 없는 생성자를 가진 `CaptureProviderFactory`를 `META-INF/services/io.egoflow.app.core.capture.api.CaptureProviderFactory`에 등록한다.
 4. 빌드 설정 두 줄을 추가한다: `settings.gradle.kts`의 `include(":device-<vendor>")`, `app/build.gradle.kts`의 `implementation(project(":device-<vendor>"))`.
-5. lockfile과 SBOM을 다시 만든다(`SBOM.md` 절차).
+5. [SBOM 생성 절차](../sbom.md#generate)에 따라 lockfile과 SBOM을 다시 만든다.
 
 Kotlin 코드는 `:app`에서 고치지 않는다. 다만 매니페스트 수준의 선언은 앱에 남는다: 새 기기가 지금 없는 foreground service type을 쓰면 `StreamingService`의 `android:foregroundServiceType`에 추가하고, SDK가 앱 매니페스트에 meta-data나 intent-filter를 요구하면 그것도 추가한다(Meta의 `mwdat*` meta-data와 `egoflow://` 등록 콜백이 그런 예다).
 

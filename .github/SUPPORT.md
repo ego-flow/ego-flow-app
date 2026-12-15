@@ -17,8 +17,8 @@ transcripts, or another person's data in a public Issue.
 
 ## Supported and unsupported areas
 
-- Android is the only supported `v0.0.1` app client.
-- The [iOS client](apps/ios/README.md) is a development build awaiting hardware validation.
+- [Android](../apps/android/README.md) is the supported client.
+- The [iOS client](../apps/ios/README.md) is a development build awaiting hardware validation.
 - Local infrastructure, modified forks, unreleased branches, and third-party service availability
   receive no guaranteed support.
 
