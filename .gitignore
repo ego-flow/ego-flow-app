@@ -13,6 +13,9 @@
 **/local.properties
 **/keystore.properties
 !**/keystore.properties.example
+# Local files can remain in the previous directories after pulling a move.
+Local.xcconfig
+Secrets.swift
 *.keystore
 *.jks
 *.p12
@@ -33,8 +36,9 @@
 **/xcuserdata/
 *.xcuserstate
 
-# Generated media / local runtime output
-samples/video-ingest-server/recordings/
+# Generated media and local runtime output
+capture.flv
+recordings/
 *.log
 *.tmp
 

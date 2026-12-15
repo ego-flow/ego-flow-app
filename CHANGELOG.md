@@ -4,6 +4,10 @@ All notable changes to EgoFlow App are documented in this file.
 
 ## v0.0.2 (unreleased)
 
+- Move the Android and iOS clients to `apps/android` and `apps/ios`. Open the new project
+  directories and move any local build or signing configuration there after pulling.
+- Retire the standalone Gemini Live and OpenClaw iOS experiment. Its last snapshot is
+  [available in Git history](https://github.com/ego-flow/ego-flow-app/tree/7816f2613063483cc54d6a590def10ea35fad4a8/samples/CameraAccess).
 - Upgrade Meta Wearables DAT for Android from 0.8.0 to 1.1.1. Gradle now uses Maven
   Central without a GitHub token. The app targets JVM 11 bytecode with the same Android minimum.
 - Attach the camera through the device session and release it on teardown. Keep the stream

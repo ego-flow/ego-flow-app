@@ -35,7 +35,7 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Run supported Android checks
-        working-directory: samples/CameraAccessAndroid
+        working-directory: apps/android
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
   supply-chain:

@@ -4,7 +4,7 @@ This repository includes sample code derived from upstream Meta Wearables sample
 
 ## EgoFlow iPhone development client
 
-`samples/EgoFlowIOS` adapts the registration, camera lifecycle, app configuration,
+`apps/ios` adapts the registration, camera lifecycle, app configuration,
 entitlements and mock camera setup from Meta's [CameraAccess iOS sample](https://github.com/meta/meta-wearables-dat-ios/tree/09602d1a9983a9e9635b4d582f20ca784908200f/samples/CameraAccess).
 Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
 The repository's `LICENSE` and `NOTICE` match the upstream files at that commit.
@@ -13,14 +13,13 @@ The linked SDK is Meta Wearables DAT iOS 1.1.1. The mock device package is used 
 [HaishinKit.swift](https://github.com/HaishinKit/HaishinKit.swift/tree/2.2.5) 2.2.5
 (including RTMPHaishinKit) and [Logboard](https://github.com/shogo4405/Logboard/tree/2.6.0)
 2.6.0 are distributed under the BSD 3-Clause license.
-See [iOS dependency licenses](samples/EgoFlowIOS/Acknowledgements.md) for their notices.
+See [iOS dependency licenses](apps/ios/Acknowledgements.md) for their notices.
 
 ## Meta / VisionClaw derived sample code
 
-The following directories contain code copied from or adapted from upstream sample applications:
-
-- `samples/CameraAccess`
-- `samples/CameraAccessAndroid`
+The [Android client](apps/android/) contains code copied from or adapted from the
+upstream sample applications below. The [retired iOS experiment](https://github.com/ego-flow/ego-flow-app/tree/7816f2613063483cc54d6a590def10ea35fad4a8/samples/CameraAccess)
+also used these upstreams. Its attribution remains here for earlier revisions.
 
 The upstream sources to confirm and record are:
 
@@ -33,11 +32,11 @@ The upstream sources to confirm and record are:
 - Meta Android sample path: `samples/CameraAccess`
 - Meta Android commit: `82af01b2b9bf9f76b596be671f9b883f568e5286`
 
-Portions of the above directories were modified in this repository for EgoFlow-specific behavior, including app configuration changes, UI changes, and streaming-related changes.
+Portions of the upstream samples were modified for EgoFlow-specific behavior, including app configuration changes, UI changes, and streaming-related changes.
 
 Original copyright and license headers from Meta have been retained in copied source files where applicable. Additional "modified in this repository" notices have been added to clarify that the files are adapted versions.
 
-Within `samples/CameraAccessAndroid`, Meta-derived source is not limited to the `app` module. The Meta glasses capture code adapted from the upstream sample's view models and activity lives in the `device-meta` module (`MetaCaptureProvider.kt`, `MetaCaptureSession.kt`, `MetaPhotos.kt`), and those files carry the same retained Meta header and "modified in this repository" notice.
+Within `apps/android`, Meta-derived source is not limited to the `app` module. The Meta glasses capture code adapted from the upstream sample's view models and activity lives in the `device-meta` module (`MetaCaptureProvider.kt`, `MetaCaptureSession.kt`, `MetaPhotos.kt`), and those files carry the same retained Meta header and "modified in this repository" notice.
 
 ## Applicable license / terms
 
@@ -86,10 +85,10 @@ The entry counts include ABI variants and are not counts of separately licensed 
 
 ## Gradle wrapper
 
-The Android sample includes Gradle wrapper scripts:
+The Android project includes the following Gradle wrapper scripts.
 
-- `samples/CameraAccessAndroid/gradlew`
-- `samples/CameraAccessAndroid/gradlew.bat`
+- `apps/android/gradlew`
+- `apps/android/gradlew.bat`
 
 Those files carry their own Apache 2.0 notices and should be kept when redistributed.
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 repo_root="$(CDPATH= cd -- "$script_dir/.." && pwd)"
-android_root="$repo_root/samples/CameraAccessAndroid"
+android_root="$repo_root/apps/android"
 apk="${1:-$android_root/app/build/outputs/apk/release/app-release.apk}"
 output="${2:-$repo_root/docs/android-native-binary-inventory-v0.0.2.csv}"
 gradle_cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"

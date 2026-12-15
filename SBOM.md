@@ -15,7 +15,7 @@ The script uses the official CycloneDX Gradle plugin 3.3.0 through [`tools/cyclo
 The Android project commits Gradle dependency lock state for every module. When intentionally changing dependencies, regenerate all lockfiles before regenerating the SBOM:
 
 ```bash
-cd samples/CameraAccessAndroid
+cd apps/android
 ./gradlew --write-locks \
   :app:dependencies \
   :core:dependencies \
@@ -54,13 +54,13 @@ The package SBOM is supplemented by [`docs/android-native-binary-inventory.csv`]
 
 This reconciliation identifies which resolved AAR supplied each packaged native entry. It does not independently assign a license to embedded subcomponents or override the publisher's license and notice files. The applicable package-level evidence and remaining Meta redistribution limitation are recorded in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The local Android modules intentionally have no standard license identifier in the generated SBOM. The app is a mixed/source-available repository and is outside EgoFlow's MIT/OSI claim; assigning MIT to those components would contradict [`docs/05. licensing-and-provenance.md`](docs/05.%20licensing-and-provenance.md).
+The local Android modules intentionally have no standard license identifier in the generated SBOM. The app is a mixed/source-available repository and is outside EgoFlow's MIT/OSI claim; assigning MIT to those components would contradict [`docs/licensing-and-provenance.md`](docs/licensing-and-provenance.md).
 
 ## Excluded scope and known gaps
 
-- The source-only iOS Gemini/OpenClaw experiment is excluded because it is not part of the supported v0.0.1 build or contest demonstration.
+- The [iOS client](apps/ios/README.md) builds separately with Swift Package Manager. Its [dependency notices](apps/ios/Acknowledgements.md) are outside the Android SBOM.
 - Server, Python package, and container components have separate SBOMs and are not merged into this app document.
-- Source-file ownership and copied/modified upstream code are tracked in [`docs/provenance-inventory.csv`](docs/provenance-inventory.csv), not inferred from package metadata.
+- [`docs/provenance-inventory.csv`](docs/provenance-inventory.csv) records source provenance at the time of the v0.0.1 review and retains the original paths.
 - Native libraries embedded inside third-party AARs may not appear as independently named components when their publisher metadata does not expose them. The supplementary inventory attributes every signed-APK native entry to its exact AAR, but transitive native subcomponents remain governed by publisher metadata and notices rather than inferred relicensing.
 - The SBOM records the release-runtime graph, while the committed lockfiles cover additional debug, test, Android tooling, and plugin configurations. Those build-time-only entries are intentionally absent from the runtime SBOM.
 - A component with missing license metadata is unresolved, not license-free. Review its upstream terms before redistribution.

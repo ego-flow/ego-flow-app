@@ -6,6 +6,7 @@ Describe the user-visible change and link the maintainer-approved Issue.
 
 - [ ] Focused tests pass.
 - [ ] Android tests and debug build pass when Android behavior is affected.
+- [ ] The EgoFlow scheme builds and passes simulator tests when iOS behavior is affected.
 - [ ] Documentation, supported scope, privacy, and third-party notices are updated when needed.
 - [ ] No credential, signing material, private endpoint, recording, raw frame, transcript, or personal data is included.
 

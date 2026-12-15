@@ -18,8 +18,7 @@ transcripts, or another person's data in a public Issue.
 ## Supported and unsupported areas
 
 - Android is the only supported `v0.0.1` app client.
-- `samples/CameraAccess` is unsupported iOS Experimental reference source and is excluded from
-  release builds and demonstrations.
+- The [iOS client](apps/ios/README.md) is a development build awaiting hardware validation.
 - Local infrastructure, modified forks, unreleased branches, and third-party service availability
   receive no guaranteed support.
 

@@ -2,9 +2,9 @@
 
 ## Supported scope
 
-Security reports are accepted for the current `main` release candidate and the eventual `v0.0.1`
-app artifact. The iOS Experimental source is not a supported product, but reports about exposed
-credentials, unsafe data transmission, or vulnerabilities in that retained source are still useful.
+Security reports are accepted for the current `main` branch and the `v0.0.1` Android release.
+Please also report exposed credentials, unsafe data transmission, or vulnerabilities in the
+iOS development client or earlier revisions.
 
 This pre-1.0 project provides security fixes on a best-effort basis and does not promise a fixed
 support lifetime or response SLA.

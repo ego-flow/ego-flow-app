@@ -3,7 +3,7 @@
 Thank you for helping improve EgoFlow App. This repository is a mixed, source-available app tree;
 it is not included in EgoFlow's MIT or OSI-open-source claim. Read [README.md](README.md),
 [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and
-[the provenance review](docs/05.%20licensing-and-provenance.md) before proposing a change.
+[the provenance review](docs/licensing-and-provenance.md) before proposing a change.
 
 ## Contribution scope
 
@@ -43,7 +43,7 @@ remove or rewrite Meta or other upstream notices merely to make a file appear fi
 For Android changes:
 
 ```bash
-cd samples/CameraAccessAndroid
+cd apps/android
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
 ```
@@ -53,8 +53,9 @@ Gradle resolves DAT from Maven Central. See the README for Meta device setup. Ke
 `local.properties`, `keystore.properties`, tokens, client secrets, signing keys, and generated
 artifacts out of Git.
 
-The iOS Gemini/OpenClaw tree is reference source only and is excluded from supported builds and the
-contest demonstration. Changes in that directory receive no release or compatibility guarantee.
+For iOS changes, open [EgoFlow.xcodeproj](apps/ios/EgoFlow.xcodeproj), select the `EgoFlow`
+scheme and an iPhone simulator, then press ⌘U. Follow the [iOS test guide](docs/ios/testing.md)
+for checks that require an iPhone. Keep `Local.xcconfig` out of Git.
 
 ## Automated gates
 

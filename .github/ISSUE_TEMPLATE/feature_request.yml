@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a supported Android or project-documentation improvement.
+description: Propose an improvement to an EgoFlow app or the project documentation.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -21,11 +21,11 @@ body:
       label: Area
       options:
         - Android app
+        - iOS development app
         - RTMP transport
         - WHIP transport
         - HTTP transport
         - Documentation or policy
-        - Unsupported iOS Experimental reference
     validations:
       required: true
   - type: textarea
