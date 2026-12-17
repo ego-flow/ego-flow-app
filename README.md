@@ -57,7 +57,7 @@ See [iOS setup](apps/ios/README.md) for signing and camera providers and
 
 ## Attribution and license
 
-This repository contains code derived from Meta Wearables DAT sample apps and from the VisionClaw
+This repository contains code derived from Meta Wearables DAT sample apps ([iOS](https://github.com/meta/meta-wearables-dat-ios/tree/main/samples), [Android](https://github.com/meta/meta-wearables-dat-android/tree/main/samples)) and from the [VisionClaw](https://github.com/Intent-Lab/VisionClaw)
 project. The reviewed Meta terms do not authorize MIT or OSI relicensing of that derived source.
 This app repository is therefore published as mixed, source-available material under the applicable
 upstream terms and is excluded from EgoFlow's MIT/OSI claim. The MIT components are
